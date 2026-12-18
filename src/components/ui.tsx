@@ -1,0 +1,73 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { C } from '../theme';
+
+export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => (
+  <View style={[s.card, style]}>{children}</View>
+);
+
+export const H1 = ({ children }: { children: React.ReactNode }) => <Text style={s.h1}>{children}</Text>;
+export const H2 = ({ children }: { children: React.ReactNode }) => <Text style={s.h2}>{children}</Text>;
+export const Sub = ({ children, style }: { children: React.ReactNode; style?: object }) => <Text style={[s.sub, style]}>{children}</Text>;
+
+export function Btn({ title, onPress, kind = 'primary', small, disabled }: { title: string; onPress(): void; kind?: 'primary' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled}
+      style={({ pressed }) => [s.btn, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, small && s.btnSmall, (pressed || disabled) && { opacity: 0.6 }]}>
+      <Text style={[s.btnText, kind === 'ghost' && { color: C.text }, small && { fontSize: 13 }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Chip({ label, on, onPress, color }: { label: string; on?: boolean; onPress?(): void; color?: string }) {
+  return (
+    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.accentDark, borderColor: C.accent }, color ? { borderColor: color } : null]}>
+      <Text style={[s.chipText, on && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Numeric field with − / + steppers */
+export function NumField({ label, value, onChange, step = 1, min = 0, max = 999, unit, decimals = 0 }: {
+  label: string; value: number | undefined; onChange(v: number | undefined): void; step?: number; min?: number; max?: number; unit?: string; decimals?: number;
+}) {
+  const clamp = (v: number) => Math.max(min, Math.min(max, +v.toFixed(2)));
+  return (
+    <View style={s.field}>
+      <Text style={s.fieldLabel}>{label}{unit ? ` (${unit})` : ''}</Text>
+      <View style={s.stepRow}>
+        <Pressable style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) - step))}><Text style={s.stepTxt}>−</Text></Pressable>
+        <TextInput
+          style={s.input} keyboardType="decimal-pad" placeholder="–" placeholderTextColor={C.faint}
+          value={value === undefined || Number.isNaN(value) ? '' : String(+value.toFixed(decimals || 2))}
+          onChangeText={t => { const n = parseFloat(t.replace(',', '.')); onChange(t.trim() === '' ? undefined : Number.isNaN(n) ? value : clamp(n)); }}
+        />
+        <Pressable style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) + step))}><Text style={s.stepTxt}>+</Text></Pressable>
+      </View>
+    </View>
+  );
+}
+
+export const Row = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => (
+  <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>{children}</View>
+);
+
+export const s = StyleSheet.create({
+  card: { backgroundColor: C.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.line, marginBottom: 12 },
+  h1: { color: C.text, fontSize: 26, fontWeight: '800', marginBottom: 4 },
+  h2: { color: C.text, fontSize: 17, fontWeight: '700', marginBottom: 6 },
+  sub: { color: C.sub, fontSize: 13.5, lineHeight: 19 },
+  btn: { backgroundColor: C.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  btnGhost: { backgroundColor: C.card2, borderWidth: 1, borderColor: C.line },
+  btnDanger: { backgroundColor: C.red },
+  btnSmall: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10 },
+  btnText: { color: '#06221c', fontWeight: '800', fontSize: 15 },
+  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2 },
+  chipText: { color: C.sub, fontSize: 13, fontWeight: '600' },
+  field: { flex: 1, minWidth: 140 },
+  fieldLabel: { color: C.sub, fontSize: 12, marginBottom: 4, fontWeight: '600' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card2, borderRadius: 10, borderWidth: 1, borderColor: C.line },
+  stepBtn: { paddingHorizontal: 12, paddingVertical: 8 },
+  stepTxt: { color: C.accent, fontSize: 20, fontWeight: '700' },
+  input: { flex: 1, minWidth: 0, width: 10, color: C.text, fontSize: 17, fontWeight: '700', textAlign: 'center', paddingVertical: 6 },
+});

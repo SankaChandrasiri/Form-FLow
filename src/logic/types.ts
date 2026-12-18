@@ -1,0 +1,55 @@
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+
+export interface Profile {
+  name: string;
+  bodyweightKg: number;
+  level: Level;
+  age: number | null;
+}
+
+/** One exercise on one weekday of the weekly schedule (day: 0 = Monday … 6 = Sunday). */
+export interface PlanItem {
+  id: string;
+  exerciseId: string;
+  day: number;
+  sets: number;
+  reps?: number;
+  holdSec?: number;
+  weightKg?: number;
+  /** target effort, RPE 1–10 */
+  targetRpe?: number;
+  notes?: string;
+}
+
+export interface SetLog {
+  weightKg?: number;
+  reps?: number;
+  holdSec?: number;
+  /** effort the user felt, RPE 1–10 (10 = no reps left) */
+  rpe?: number;
+  done: boolean;
+}
+
+export interface ExerciseLog {
+  id: string;
+  exerciseId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  sets: SetLog[];
+  target?: { reps?: number; holdSec?: number; weightKg?: number };
+}
+
+export type Action = 'start' | 'increase' | 'hold' | 'decrease' | 'deload' | 'harder';
+
+export interface Suggestion {
+  sets: number;
+  reps?: number;
+  holdSec?: number;
+  weightKg?: number;
+  targetRpe?: number;
+  action: Action;
+  /** one-line, plain-language reason shown to the user */
+  reason: string;
+  e1rm?: number;
+  warning?: string;
+}

@@ -1,0 +1,51 @@
+name: Make a signing key
+
+# Run this ONCE (Actions → "Make a signing key" → Run workflow). It makes the Android upload key and gives you
+# two files to download: KEY-INFO.txt and KEYSTORE_BASE64.txt. Paste them into the repository secrets
+# (see README, Step 3), then delete the download. Keep a private backup: Google Play needs the same key for every update.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Make the key
+        run: |
+          set -e
+          PASS=$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
+          echo "::add-mask::$PASS"
+          mkdir out
+          keytool -genkeypair -v -keystore out/upload.keystore -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=FormFlow, O=FormFlow, C=LK" >/dev/null 2>&1
+          base64 -w0 out/upload.keystore > out/KEYSTORE_BASE64.txt
+          {
+            echo "FormFlow Android upload key — keep this file private."
+            echo
+            echo "KEYSTORE_PASSWORD = $PASS"
+            echo "KEY_PASSWORD = $PASS"
+            echo "KEY_ALIAS = upload"
+            echo
+            echo "Fingerprints (for Google sign-in or Firebase later):"
+            keytool -list -v -keystore out/upload.keystore -storepass "$PASS" -alias upload | grep -E 'SHA1:|SHA256:'
+          } > out/KEY-INFO.txt
+          rm out/upload.keystore
+          echo "### Key made ✅ Download **signing-key** below (it is deleted after 1 day). Then follow README Step 3." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Download these two files
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: signing-key
+          retention-days: 1
+          path: |
+            out/KEY-INFO.txt
+            out/KEYSTORE_BASE64.txt

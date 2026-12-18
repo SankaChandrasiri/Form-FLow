@@ -1,0 +1,115 @@
+# Builds the iPhone app on GitHub's Mac computers (no Mac needed) and sends it to TestFlight — same as Money Book.
+# Run it from GitHub → Actions → "Build iPhone app" → Run workflow.
+# Without the Apple secrets it only checks that the app builds. With them, it signs the app with Apple's
+# cloud-managed certificate (through your App Store Connect API key) and uploads it to App Store Connect.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Send the build to TestFlight (needs the Apple secrets)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - name: Get the code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Use the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|release_candidate' | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install packages and make the Xcode project
+        env:
+          CI: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:player
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Check that the app builds
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild build -workspace FormFlow.xcworkspace -scheme FormFlow -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee build.log | grep -E 'error:|BUILD' || true
+          grep -q 'BUILD SUCCEEDED' build.log || { grep -E 'error:' build.log | head -30; exit 1; }
+
+      - name: Check the Apple secrets
+        id: keys
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -n "$TEAM" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$P8" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### The iPhone app builds ✅"
+              echo "To send it to TestFlight, add these 4 repository secrets (README Step 5):"
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build the App Store version
+        if: steps.keys.outputs.ready == 'true' && inputs.upload
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild archive -workspace FormFlow.xcworkspace -scheme FormFlow -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/FormFlow.xcarchive" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} DEVELOPMENT_TEAM="$TEAM" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
+            PROVISIONING_PROFILE_SPECIFIER= 2>&1 | tee archive.log | grep -E 'error:|ARCHIVE' || true
+          grep -q 'ARCHIVE SUCCEEDED' archive.log || { grep -E 'error:' archive.log | head -30; exit 1; }
+
+      - name: Sign and upload to TestFlight
+        if: steps.keys.outputs.ready == 'true' && inputs.upload
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          sed "s/TEAM_ID/$TEAM/" build-config/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/FormFlow.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" 2>&1 | tee export.log
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+          grep -qE 'EXPORT SUCCEEDED|Upload succeeded|Uploaded' export.log || {
+            {
+              echo "### Upload to TestFlight didn't work ❌"
+              echo '```'; grep -iE 'error|denied|not found|No profiles|certificate' export.log | head -20; echo '```'
+              echo "Most common causes: the app isn't created in App Store Connect yet (bundle ID lk.formflow.app),"
+              echo "or the API key isn't an Admin key. See README Step 5."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1; }
+          echo "### Sent to TestFlight ✅ Build ${{ github.run_number }}. It appears in App Store Connect → TestFlight in about 10–30 minutes." >> "$GITHUB_STEP_SUMMARY"

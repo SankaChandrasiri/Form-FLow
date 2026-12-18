@@ -1,0 +1,125 @@
+name: Build Android app
+
+# Builds FormFlow for Android (same steps as Money Book): an APK to install on your phone and an AAB for Google Play.
+# Runs when the app changes on main, or when you press "Run workflow".
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'App.tsx', 'index.ts', 'src/**', 'assets/**', 'plugins/**', 'scripts/build-player.mjs', 'app.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Get the code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Set up Java 21 (what React Native's Android tools support)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install packages and check the app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:player
+          npx tsc --noEmit
+          npm test
+
+      - name: Make the Android project
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Put the signing key in place and check its password
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          # Tidy what was pasted into the secrets: drop spaces and line breaks, and a "NAME =" label if the whole
+          # line from KEY-INFO.txt was copied.
+          tidy() { printf '%s' "$1" | sed 's/^[A-Za-z_]*[[:space:]]*=[[:space:]]*//' | tr -d ' \t\r\n'; }
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No KEYSTORE_BASE64 secret: building with a debug key (fine for testing, not for Google Play). Run \"Make a signing key\" first."
+            exit 0
+          fi
+          PASS=$(tidy "$KEYSTORE_PASSWORD"); KPASS=$(tidy "$KEY_PASSWORD"); ALIAS=$(tidy "$KEY_ALIAS")
+          [ -n "$KPASS" ] || KPASS="$PASS"; [ -n "$ALIAS" ] || ALIAS=upload
+          echo "::add-mask::$PASS"; echo "::add-mask::$KPASS"
+          KS="$RUNNER_TEMP/upload.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$KS" 2>/dev/null || true
+          fail() {
+            { echo "## Signing key problem"; echo; echo "$1"; echo; echo "How to fix it:"
+              echo "1. Open the KEY-INFO.txt and KEYSTORE_BASE64.txt you downloaded from ONE run of \"Make a signing key\"."
+              echo "2. Repository → Settings → Secrets and variables → Actions. Click the pencil on each secret and paste again:"
+              echo "   - KEYSTORE_BASE64: everything in KEYSTORE_BASE64.txt"
+              echo "   - KEYSTORE_PASSWORD and KEY_PASSWORD: only the 24 letters and numbers after \"KEYSTORE_PASSWORD = \" in KEY-INFO.txt"
+              echo "   - KEY_ALIAS: upload"
+              echo "3. Run \"Build Android app\" again."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$1 See the Summary page for how to fix it."; exit 1; }
+          [ -s "$KS" ] || fail "KEYSTORE_BASE64 isn't a valid key file (it may be cut off or have extra text)."
+          keytool -list -keystore "$KS" -storepass "$PASS" >/dev/null 2>&1 || fail "KEYSTORE_PASSWORD doesn't open the key in KEYSTORE_BASE64."
+          keytool -list -keystore "$KS" -storepass "$PASS" -alias "$ALIAS" >/dev/null 2>&1 || fail "The key file opened, but it has no key called \"$ALIAS\". Set KEY_ALIAS to: upload"
+          echo "Signing key checked: the password and key match."
+          { echo "KEYSTORE_FILE=$KS"; echo "KEYSTORE_PASSWORD=$PASS"; echo "KEY_PASSWORD=$KPASS"; echo "KEY_ALIAS=$ALIAS"; } >> "$GITHUB_ENV"
+
+      - name: Build (APK to install directly, AAB for Google Play)
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee ../build.log
+
+      - name: Show what went wrong (only when the build fails)
+        if: failure()
+        run: |
+          {
+            echo "## The Android build failed"
+            echo "Copy the text in this box and send it to whoever is helping you:"
+            echo '```'
+            if grep -q "What went wrong" build.log 2>/dev/null; then grep -A 25 "What went wrong" build.log | head -60
+            else grep -iE "error|exception|failed" build.log 2>/dev/null | grep -v "^\s*at " | head -40; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Name the files with the build number
+        run: |
+          N=${{ github.run_number }}
+          cp android/app/build/outputs/apk/release/app-release.apk FormFlow-$N.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab FormFlow-$N.aab
+          rm -f "$RUNNER_TEMP/upload.keystore"
+          echo "### Android build $N ready ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download **FormFlow-apk-$N** below to install on your phone, or **FormFlow-aab-$N** for Google Play Console." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK (install on your phone to test)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: FormFlow-apk-${{ github.run_number }}
+          retention-days: 14
+          path: FormFlow-${{ github.run_number }}.apk
+
+      - name: Upload the AAB (upload this to Google Play Console)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: FormFlow-aab-${{ github.run_number }}
+          retention-days: 14
+          path: FormFlow-${{ github.run_number }}.aab

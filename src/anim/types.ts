@@ -1,0 +1,41 @@
+// Shared types for the procedural 3D exercise animations.
+// Coordinate system: metres, Y up, the figure faces +Z, figure's left = +X.
+// Angles are degrees.
+
+export type V3 = [number, number, number];
+
+/** Forward kinematics: fk = [flexion, abduction, rotation]; bend = elbow/knee flexion. */
+export interface FK { fk: V3; bend?: number; end?: V3 }
+/** Inverse kinematics: ik = wrist/ankle target in world space (given for the LEFT limb when mirrored). */
+export interface IK { ik: V3; pole?: V3; end?: V3 }
+/** Hands on the bar: target = bar + (side*grip, gy, gz). */
+export interface Grip { grip: number; gy?: number; gz?: number; pole?: V3 }
+export type Limb = FK | IK | Grip;
+export type Pair = Limb | { l: Limb; r: Limb };
+
+export interface Key {
+  /** seconds to move from this key to the next one */
+  d: number;
+  /** caption shown while moving from this key to the next */
+  cue?: string;
+  /** true while the target muscles are doing the main (lifting / holding) work */
+  work?: boolean;
+  root?: { p?: V3; r?: V3 };
+  spine?: V3;
+  neck?: V3;
+  arms?: Pair;
+  legs?: Pair;
+  bar?: V3;
+}
+
+export type Prop =
+  | 'barbell' | 'dumbbells' | 'pullupBar' | 'bench' | 'mat' | 'dipBars'
+  | 'latMachine' | 'legPress' | 'wallLeft' | 'wallRight' | 'doorway' | 'wallFront';
+
+export interface Motion {
+  keys: Key[];
+  props?: Prop[];
+  /** bar position follows the upper back (back squat) */
+  barAttach?: 'back';
+  camera?: { az: number; el: number; dist: number; target?: V3 };
+}
