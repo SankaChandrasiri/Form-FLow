@@ -14,7 +14,7 @@ if os.path.exists('hidden.pkl'):
 from scipy.spatial import cKDTree
 KEEP=float(os.environ.get('KEEP','1'))
 def lite(p):
-    k=max(KEEP,.6) if p['g'].startswith('skin') or 'iliotibial' in p['name'] or 'Delt' in p['g'] else KEEP
+    k=max(KEEP,.8) if p['g']=='lats' or 'teres' in p['name'] else max(KEEP,.6) if p['g'].startswith('skin') or 'iliotibial' in p['name'] or 'Delt' in p['g'] else KEEP
     if k>=1 or len(p['f'])<200: return p
     v,f=fast_simplification.simplify(p['v'].astype(np.float32),p['f'].astype(np.int32),target_count=int(max(160,len(p['f'])*k)))
     i=cKDTree(p['v']).query(v)[1];return dict(p,v=v.astype(float),f=f,ten=p['ten'][i].copy(),uv=p['uv'][i])
@@ -37,6 +37,15 @@ for p in PARTS:
 W={s:{k:(warpJ(v,'bone') if k!='fin' else [[warpJ(q,'skinhand') for q in c] for c in v]) for k,v in J[s].items()} for s in J}
 for s in W: W[s]['wr']=warpJ(J[s]['wr'],'skinhand')
 SP=[('lum',np.array([0,.985,.075])),('tho',np.array([0,1.17,.055])),('nek',np.array([0,1.395,.072])),('hea',np.array([0,1.475,.085]))]
+def taut(p,ins,L,pw=1.25):
+    """1 at the insertion on the arm, fading to 0 over length L measured along the muscle, smoothed over the mesh"""
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import dijkstra
+    v,f=p['v'],p['f'];e=np.unique(np.sort(np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),1),axis=0);l=np.linalg.norm(v[e[:,0]]-v[e[:,1]],axis=1)
+    n=len(v);G=coo_matrix((np.r_[l,l],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr()
+    d=np.min(dijkstra(G,indices=np.flatnonzero(ins)),axis=0);d=np.where(np.isfinite(d),d,9.);w=np.clip(1-d/L,0,1)**pw
+    B=coo_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr();deg=np.maximum(np.asarray(B.sum(1)).ravel(),1)
+    for _ in range(12): w=np.where(ins,1.,.4*w+.6*(B@w)/deg)
+    return w
 def side_of(p):
     n=p['name'];x=p['v'][:,0].mean();return 'left' if x>0 else 'right'
 def fields(p):
@@ -82,6 +91,10 @@ def fields(p):
         t,q=seg(v,sh,j['el']);r=np.linalg.norm(v-q,axis=1);lat=v[:,0]*sx
         w['sh']=sm(-r,*((-.085,-.022) if g=='chest' else (-.050,-.016)))*sm(lat,.10,.165)*(.35 if 'abdominal' in n else 1)
         w['stw']=.35*w['sh'];w['scap']=sm(lat,.03,.14)*sm(y,1.12,1.24)
+        if FEM and g=='chest': w['sh']=w['sh']*sm(y,1.215,1.30);w['stw']=.35*w['sh'];w['scap']=w['scap']*sm(y,1.19,1.28)
+        if g!='chest':  # latissimus, teres, infraspinatus: a taut band from its origin to the arm bone
+            top=r<np.quantile(r,.0)+.016;w['sh']=taut(p,top,.17 if g=='lats' else .10);w['sh']=w['sh']*(sm(y,1.195,1.262) if FEM and g=='lats' else 1);w['stw']=.35*w['sh']
+            w['scap']=w['sh'] if g=='lats' else one
     if 'scapula' in n or 'clavicle' in n or 'subscap' in n or 'rhomboid' in n or g in('traps','upperBack') and 'scap' not in w:
         w['scap']=one if('scapula' in n) else sm(v[:,0]*sx,.02,.12)
     # spine: everything not on the legs follows by height

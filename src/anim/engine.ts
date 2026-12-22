@@ -145,6 +145,8 @@ function basisQuat(dir: THREE.Vector3, front: THREE.Vector3, out: THREE.Quaterni
 }
 
 /** returns reach error in metres (0 when the target is reachable) */
+/** how far, and which way, the last limb fell short of its target */
+const SHORT = new THREE.Vector3();
 function solveIK(L: LimbNodes, target: THREE.Vector3, pole: V3, end: V3 | null, DIM: Rig['figure']['dims']): number {
   const L1 = L.arm ? DIM.upperArm : DIM.thigh, L2 = L.arm ? DIM.foreArm : DIM.shin;
   L.upper.rotation.set(0, 0, 0); L.lower.rotation.set(0, 0, 0); L.upper.updateMatrixWorld(true);
@@ -152,6 +154,7 @@ function solveIK(L: LimbNodes, target: THREE.Vector3, pole: V3, end: V3 | null, 
   const toT = _v1.copy(target).sub(A);
   let d = toT.length();
   const err = Math.max(0, d - (L1 + L2 - 0.002));
+  SHORT.copy(toT).setLength(1).multiplyScalar(err);
   d = THREE.MathUtils.clamp(d, Math.abs(L1 - L2) + 0.01, L1 + L2 - 0.002);
   const dir = toT.normalize().clone();
   const P = new THREE.Vector3(...pole).normalize();
@@ -337,7 +340,11 @@ export class Player {
     const pr = m.props ?? [];
     this.hand = m.hand ?? (pr.includes('barbell') || pr.includes('pullupBar') || pr.includes('latMachine') ? { kind: 'barX', pron: 80, curl: 1 }
       : pr.includes('dipBars') ? { kind: 'barZ', pron: 80, curl: 1 } : { kind: 'free', pron: 80, curl: pr.includes('dumbbells') ? 1 : 0.2 });
+    // palms on the floor: straighten the scan's naturally curved fingers so the tips do not sink into the mat
+    const floor = this.keys.some(k => [k.la, k.ra].some(r => r.mode === 'ik' && r.a[1] < 0.12));
+    if (floor && this.hand.kind === 'free') this.hand = { ...this.hand, curl: -0.4 };
     this.rig.figure.setCurl(this.hand.curl);
+    this.rig.figure.setFloor(pr.includes('mat') ? 0.013 : 0.001);
     this.t = 0; this.lastSeg = -1;
     this.buildProps(m.props ?? []);
     this.paintMuscles();
@@ -423,7 +430,7 @@ export class Player {
         for (const z of [-0.45, 0.55]) { const leg = box(0.22, 0.38, 0.06, COL.frame); leg.position.set(0, 0.19, z); g.add(leg); }
         for (const s of [1, -1]) { const up = box(0.04, 1.1, 0.04, COL.frame); up.position.set(s * 0.5, 0.55, -0.25); g.add(up); }
       } else if (p === 'mat') {
-        const m = box(0.7, 0.012, 1.9, COL.mat, 0.95, 0); m.position.set(0, 0.006, -0.1); g.add(m);
+        const m = box(0.72, 0.012, 2.3, COL.mat, 0.95, 0); m.position.set(0, 0.006, 0.08); g.add(m);
       } else if (p === 'dipBars') {
         for (const s of [1, -1]) {
           const bar = cyl(0.022, 0.9, COL.metal, 'z'); bar.position.set(s * 0.26, 1.15, 0); g.add(bar);
@@ -511,16 +518,15 @@ export class Player {
     let bar = new THREE.Vector3(...k.bar);
     if (this.motion?.barAttach === 'back') bar = R.chest.localToWorld(R.lay.backBar.clone());
     let err = 0;
+    const gap = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const foot = [false, false], hands = [new THREE.Quaternion(), new THREE.Quaternion()];
     const leg = (L: LimbNodes, r: RLimb, i: number) => {
-      if (r.mode === 'fk') { applyFK(L, r); return; }
+      gap[i].set(0, 0, 0); if (r.mode === 'fk') { applyFK(L, r); return; }
       const y = r.a[1]; foot[i] = r.hasEnd;
       // keyframes were authored for a 7 cm ankle height; this foot's ankle sits a little lower
       const tgt = new THREE.Vector3(r.a[0], y - ANKLE * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 0.1, 0.2)), r.a[2]);
-      err = Math.max(err, solveIK(L, tgt, r.pole, r.hasEnd ? r.end : null, F.dims));
+      err = Math.max(err, solveIK(L, tgt, r.pole, r.hasEnd ? r.end : null, F.dims)); gap[i].copy(SHORT);
     };
-    leg(R.lLeg, k.ll, 0); leg(R.rLeg, k.rl, 1);
-    R.root.updateMatrixWorld(true);
     const arm = (L: LimbNodes, r: RLimb, i: number) => {
       const H = this.hand;
       this.scap[i].identity(); L.upper.position.copy(R.lay.sh[i]); L.upper.updateMatrixWorld(true);
@@ -540,7 +546,7 @@ export class Player {
           if (low > 0) { // palm flat on the floor, fingers pointing where the arm or body points
             const hd = fore(); hd.y = 0; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())); up.y = 0;
             const prone = new THREE.Vector3(0, 0, 1).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())).y < 0.3;
-            hd.multiplyScalar(0.6).add(up.multiplyScalar(!prone ? (hd.length() < 0.2 ? -0.5 : 0) : up.length() > 0.5 ? 1 : 0.2)).normalize();
+            hd.multiplyScalar(0.6).add(up.multiplyScalar(!prone ? (hd.length() < 0.2 ? -0.5 : 0) : up.length() > 0.5 ? 1 : 0.2)).normalize(); hd.y = 0.24; // fingertips rest on the mat, not in it
             q.slerp(F.handOrientation(i, hd, new THREE.Vector3(0, -1, 0)), low);
           }
         }
@@ -563,9 +569,17 @@ export class Player {
       this.scap[i].setFromEuler(new THREE.Euler(0, -L.side * back * D2R, L.side * up * D2R));
       L.upper.position.copy(R.lay.sh[i]).sub(R.lay.sc[i]).applyQuaternion(this.scap[i]).add(R.lay.sc[i]);
       L.upper.updateMatrixWorld(true);
-      err = Math.max(err, solve());
+      SHORT.set(0, 0, 0); err = Math.max(err, solve()); gap[2 + i].copy(SHORT);
     };
-    arm(R.lArm, k.la, 0); arm(R.rArm, k.ra, 1);
+    // when a hand or foot cannot quite reach, the whole body shifts toward it, as a person would
+    for (let n = 0; n < 8; n++) {
+      err = 0;
+      leg(R.lLeg, k.ll, 0); leg(R.rLeg, k.rl, 1); R.root.updateMatrixWorld(true);
+      arm(R.lArm, k.la, 0); arm(R.rArm, k.ra, 1);
+      if (err < 0.003 || this.motion?.barAttach === 'back') break;
+      const far = (a: THREE.Vector3, b: THREE.Vector3) => a.lengthSq() > 0 && b.lengthSq() > 0 ? a.clone().add(b).multiplyScalar(0.5) : a.clone().add(b);
+      R.root.position.add(far(gap[0], gap[1])).add(far(gap[2], gap[3])); R.root.updateMatrixWorld(true);
+    }
     R.root.updateMatrixWorld(true);
 
     if (this.barbell) {
@@ -590,7 +604,10 @@ export class Player {
     const kk = Math.min(1, this.lastDt * 7);
     this.ptDir.lerp(rest, kk).addScaledVector(vel, -0.12 * kk).normalize();
     const local = this.ptDir.clone().applyQuaternion(hq.clone().invert());
-    local.z = Math.min(local.z, -0.05); local.y = Math.min(local.y, -0.6); local.normalize(); // never swing into the neck
+    local.z = Math.min(local.z, -0.05); local.y = Math.min(local.y, -0.6);
+    // face down: the hair slides off to one side of the neck and hangs there
+    const down = THREE.MathUtils.smoothstep(-new THREE.Vector3(0, 0, 1).applyQuaternion(hq).y, 0.3, 0.8);
+    local.normalize().lerp(new THREE.Vector3(0.82, -0.42, 0.38), down).normalize(); // never swing into the neck
     const tail = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, -0.12).normalize(), local);
     // face up on the floor: the hair turns flat to one side instead of going under the head
     const lying = THREE.MathUtils.smoothstep(-new THREE.Vector3(0, 0, -1).applyQuaternion(hq).y, 0.35, 0.75);

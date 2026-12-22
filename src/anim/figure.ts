@@ -49,7 +49,7 @@ function decode(e: Enc): ArrayBufferView & { length: number;[i: number]: number 
 const DEFORM_PARS = /* glsl */`
 attribute vec4 wA; attribute vec4 wB; attribute vec4 misc; attribute vec4 bul;
 uniform vec3 uRv[${N_OPS}]; uniform vec3 uPv[${N_OPS}]; uniform vec4 uMus[${N_MUS / 4}];
-uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uC; uniform vec3 uP; uniform mat3 uR;
+uniform float uFloor; uniform vec3 uIns[2]; uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uC; uniform vec3 uP; uniform mat3 uR;
 void ffRot(inout vec3 p, inout vec3 n, vec3 rv, vec3 c, float w) {
   float a = length(rv) * w; if (a < 1e-4) return;
   vec3 k = normalize(rv); float s = sin(a), o = 1. - cos(a);
@@ -61,10 +61,18 @@ void ffDeform(inout vec3 p, inout vec3 n) {
   p = mix(uLo, uHi, p);
   int m = int(misc.z + .5);
   if (m < ${N_MUS}) { vec4 q = uMus[m / 4]; int r = m - (m / 4) * 4; float g = r == 0 ? q.x : r == 1 ? q.y : r == 2 ? q.z : q.w; p += bul.xyz * .1 * g; }
-  int o = int(misc.x + .5) * 8;
-  ffRot(p, n, uRv[o], uPv[o], wA.x); ffRot(p, n, uRv[o+1], uPv[o+1], wA.y); ffRot(p, n, uRv[o+2], uPv[o+2], wA.z); ffRot(p, n, uRv[o+3], uPv[o+3], wA.w);
+  int kd = int(misc.x + .5), o = kd * 8;
+  ffRot(p, n, uRv[o], uPv[o], wA.x);
+  if (kd < 4) { ffRot(p, n, uRv[o+1], uPv[o+1], wA.y); ffRot(p, n, uRv[o+2], uPv[o+2], wA.z); }
+  else if (wA.z > .003) { // chest and back sheets: stretched in a straight line toward where they join the arm bone
+    float w = wA.z; vec3 q = mix(kd == 4 ? uIns[0] : uIns[1], p, w * w), q0 = q, d = n;
+    ffRot(q, d, uRv[o+1], uPv[o+1], .35); ffRot(q, d, uRv[o+2], uPv[o+2], 1.);
+    vec3 e = p; ffRot(e, n, uRv[o+2], uPv[o+2], w * .8); p += (q - q0) * w;
+  }
+  ffRot(p, n, uRv[o+3], uPv[o+3], wA.w);
   ffRot(p, n, uRv[o+4], uPv[o+4], wB.x); ffRot(p, n, uRv[o+5], uPv[o+5], wB.y); ffRot(p, n, uRv[o+6], uPv[o+6], wB.z); ffRot(p, n, uRv[o+7], uPv[o+7], wB.w);
   p = uP + uR * (p - uC) * ${S.toFixed(3)}; n = uR * n;
+  if (p.y < .05) p.y = uFloor + .005 * log(1. + exp((p.y - uFloor) / .005)); // the body presses on the floor or mat, never through it
 }
 `;
 
@@ -132,6 +140,7 @@ export class Figure {
 
     this.u = {
       uRv: { value: this.rv }, uPv: { value: this.piv }, uMus: { value: Array.from({ length: N_MUS / 4 }, () => new THREE.Vector4()) },
+      uFloor: { value: 0 }, uIns: { value: [d.j.left, d.j.right].map(j => v3(j.sh).addScaledVector(v3(j.el).sub(v3(j.sh)).normalize(), 0.055)) },
       uLo: { value: v3(d.lo) }, uHi: { value: v3(d.hi) }, uC: { value: this.C }, uP: { value: new THREE.Vector3() }, uR: { value: new THREE.Matrix3() },
       uCol: { value: d.groups.map(() => new THREE.Color()) }, uGlow: { value: d.groups.map(() => 0) }, uUs: { value: new THREE.Vector2(d.us[0], d.us[1]) },
     };
@@ -184,6 +193,9 @@ float ffN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a =
     };
   }
 
+  /** height of the surface the body rests on */
+  setFloor(y: number) { this.u.uFloor.value = y; }
+
   setCurl(c: number) {
     if (Math.abs(c - this.curl) < 1e-3) return; this.curl = c;
     const pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute, nor = this.mesh.geometry.attributes.normal as THREE.BufferAttribute;
@@ -191,7 +203,7 @@ float ffN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a =
       const P = pos.array as Uint16Array, N = nor.array as Int8Array, o = h.start * 3;
       for (let k = 0; k < h.n * 3; k++) {
         P[o + k] = this.open[i].pos[k] * (1 - c) + this.grip[i].pos[k] * c;
-        N[o + k] = this.open[i].nor[k] * (1 - c) + this.grip[i].nor[k] * c;
+        N[o + k] = Math.max(-127, Math.min(127, this.open[i].nor[k] * (1 - c) + this.grip[i].nor[k] * c));
       }
     });
     pos.needsUpdate = nor.needsUpdate = true;

@@ -10,7 +10,7 @@ gi=lambda g:GR.index(g) if g in GR else {'biceps2':12,'sartorius':19,'skinhead':
 ao=export(PARTS,'/tmp/x.json',lambda p:[1,1,1])
 o=0;keepf=0;tot=0
 for p in PARTS:
-    n=len(p['v']);p['ao']=ao[o:o+n];o+=n;tot+=len(p['f'])
+    n=len(p['v']);p['ao']=ao[o:o+n];p['ao']=np.maximum(p['ao'],.82) if p['g']=='cloth' else p['ao'];o+=n;tot+=len(p['f'])
     if not p['g'].startswith('skin') and p['g'] not in('cloth','hair'): p['f']=p['f'][(p['ao'][p['f']]>.035).any(1)]
     u=np.unique(p['f']);m=np.full(n,-1);m[u]=np.arange(len(u));p['u']=u;p['f2']=m[p['f']];keepf+=len(p['f'])
 print('faces',tot,'->',keepf)
@@ -21,7 +21,7 @@ for p in PARTS:
     v,u=p['v'],p['u'];w=p['w'];kind='leg' if 'hip' in w else 'arm' if 'el' in w else 'tor';k={'leg':0,'arm':2,'tor':4}[kind]+(p['s']=='right')
     if p['name']=='ponytail': w=dict(w,tail=sm(np.linalg.norm(v-np.array([0,1.592,.008]),axis=1),.0,.10))
     WW=np.stack([np.broadcast_to(w.get(q,0.),len(v)) for q in SL[kind]],1)
-    f=p['f'];fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);nn=np.zeros_like(v);[np.add.at(nn,f[:,i],fn) for i in range(3)];nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12
+    f=p['f'];fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);nn=np.zeros_like(v);[np.add.at(nn,f[:,i],fn) for i in range(3)];nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12;nn=p.get('nn',nn)
     g=np.full(len(v),gi(p['g']))
     if p['g']=='lats': g[(v[:,1]<1.10)&(np.abs(v[:,0])<.072)]=GR.index('lowerBack')
     if p['g']=='obliques': g[(np.abs(v[:,0])<.070)&(v[:,2]>.10)]=GR.index('abs')
