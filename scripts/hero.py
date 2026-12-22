@@ -8,7 +8,8 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 420, 'height': 520}, device_scale_factor=1.5)
     pg.goto((root / 'dist/player.html').as_uri() + '?test&clean#barbell_squat'); pg.wait_for_function('window.FF')
     for spec in sys.argv[1:]:
-        i, v, w = spec.split(':')
-        pg.evaluate(f'FF.load("{i}")'); pg.evaluate(f'FF.view("{v}")'); pg.evaluate(f'FF.pose("{w}")')
-        pg.screenshot(path=str(out / f'{i}_{v}_{w}.png'))
+        i, v, w, *sx = spec.split(':')
+        pg.evaluate(f'FF.sex("{sx[0] if sx else "male"}")')
+        pg.evaluate(f'FF.load("{i}")'); pg.evaluate('FF.mode("3d")'); pg.evaluate(f'FF.view("{v}")'); pg.evaluate(f'FF.pose("{w}")')
+        pg.screenshot(path=str(out / f'{i}_{v}_{w}_{sx[0] if sx else "male"}.png'))
     b.close()

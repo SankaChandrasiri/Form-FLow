@@ -8,10 +8,17 @@ declare global {
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const canvas = $<HTMLCanvasElement>('#c');
+const canvas2 = $<HTMLCanvasElement>('#c2');
 const player = new Player(canvas);
+player.attach2D(canvas2);
 const test = /[?&]test/.test(location.search);
 
-function fit() { player.resize(window.innerWidth, window.innerHeight); }
+function fit() {
+  player.resize(window.innerWidth, window.innerHeight);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas2.width = Math.round(window.innerWidth * dpr); canvas2.height = Math.round(window.innerHeight * dpr);
+  if (player.motion) player.computeFit();
+}
 window.addEventListener('resize', fit); fit();
 
 const cueEl = $('#cue'), phaseEl = $('#phase'), legendEl = $('#legend'), playBtn = $('#play'), nextBtn = $('#next');
@@ -31,7 +38,7 @@ function legend(id: string) {
 
 function load(id: string) {
   player.load(id);
-  vi = 0; $('#vw').textContent = 'View: 3D';
+  vi = 0; syncMode();
   legend(id);
   syncButtons();
 }
@@ -51,13 +58,31 @@ $('#spd').onclick = () => { player.speed = player.speed === 1 ? 0.5 : player.spe
 const VIEWS = ['default', 'front', 'side', 'back'] as const;
 const VNAME = { default: '3D', front: 'Front', side: 'Side', back: 'Back' };
 let vi = 0;
-$('#vw').onclick = () => { vi = (vi + 1) % VIEWS.length; player.view(VIEWS[vi]); $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]]; };
+$('#vw').onclick = () => {
+  if (player.mode === '2d') { player.view2d = player.view2d === 'side' ? 'front' : 'side'; player.computeFit(); syncMode(); return; }
+  vi = (vi + 1) % VIEWS.length; player.view(VIEWS[vi]); $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
+};
+function syncMode() {
+  const two = player.mode === '2d';
+  canvas2.style.display = two ? 'block' : 'none';
+  canvas.style.visibility = two ? 'hidden' : 'visible';
+  $('#md').textContent = two ? '2D' : '3D';
+  $('#md').classList.toggle('on', two);
+  $('#sty').style.display = two ? '' : 'none';
+  $('#sty').textContent = player.style2d === 'full' ? 'All red' : 'Targets';
+  $('#clo').style.display = two ? 'none' : '';
+  if (two) $('#vw').textContent = 'View: ' + (player.view2d === 'side' ? 'Side' : 'Front');
+  else $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
+}
+$('#md').onclick = () => { player.mode = player.mode === '2d' ? '3d' : '2d'; if (player.mode === '2d') player.computeFit(); syncMode(); };
+$('#sty').onclick = () => { player.style2d = player.style2d === 'full' ? 'targets' : 'full'; syncMode(); };
 $('#learn').onclick = () => {
   player.stepMode = !player.stepMode;
   if (player.stepMode) player.speed = 0.5; else player.speed = 1;
   player.playing = true; syncButtons();
 };
 $('#mus').onclick = () => { player.showMuscles = !player.showMuscles; player.paintMuscles(); legend(player.exerciseId); syncButtons(); };
+$('#sex').onclick = () => { player.setSex(player.sex === 'male' ? 'female' : 'male'); $('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female'; legend(player.exerciseId); };
 $('#clo').onclick = () => { player.showClothes = !player.showClothes; player.paintMuscles(); syncButtons(); };
 $('#pStart').onclick = () => { player.showPose('start'); syncButtons(); };
 $('#pEnd').onclick = () => { player.showPose('finish'); syncButtons(); };
@@ -68,11 +93,15 @@ function onMsg(e: MessageEvent) {
   try {
     const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
     if (m?.type === 'load' && m.id) load(m.id);
+    if (m?.type === 'sex' && (m.sex === 'male' || m.sex === 'female')) { player.setSex(m.sex); $('#sex').textContent = m.sex === 'male' ? '♂ Male' : '♀ Female'; }
   } catch { /* ignore */ }
 }
 window.addEventListener('message', onMsg);
 document.addEventListener('message', onMsg as any);
 
+if ((window as any).__SEX__ === 'female') { player.setSex('female'); }
+if ((window as any).__MODE__ === '2d') player.mode = '2d';
+$('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female';
 const initial = window.__EXERCISE__ || decodeURIComponent(location.hash.slice(1)) || 'barbell_squat';
 load(initial);
 window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'ready' }));
@@ -94,6 +123,9 @@ if (!test) {
     player,
     load,
     view: (v: string) => player.view(v as any),
+    sex: (s: 'male' | 'female') => player.setSex(s),
+    mode: (m: '2d' | '3d', v?: 'side' | 'front', st?: 'full' | 'targets') => { player.mode = m; if (v) player.view2d = v; if (st) player.style2d = st; player.computeFit(); syncMode(); player.tick(0); },
+    step: (dt: number) => { player.playing = true; player.tick(dt); },
     pose: (w: 'start' | 'finish') => { player.showPose(w); player.tick(0); },
     frame: (t: number) => { player.playing = false; player.t = t; player.tick(0); return player.lastErr; },
     total: () => player.total,

@@ -18,7 +18,7 @@ const css = `
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body.clean #bar,body.clean #top{display:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#f1f4f8;font-family:-apple-system,system-ui,Roboto,sans-serif;color:#16213a}
-#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#c,#c2{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #top{position:fixed;top:0;left:0;right:0;padding:10px 12px;pointer-events:none}
 #phase{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5a6b85;font-weight:700}
 #cue{display:inline-block;font-size:15px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1f4fbf;border-radius:14px;padding:6px 12px;box-shadow:0 2px 8px #1f4fbf40;max-width:100%}
@@ -34,13 +34,13 @@ button.on{background:#1f4fbf;border-color:#1f4fbf;color:#fff}
 .sep{width:1px;background:#d3dae4;margin:0 2px}
 `;
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FormFlow 3D</title><style>${css}</style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><canvas id="c2"></canvas>
 <div id="top"><div id="phase"></div><div id="cue"></div><div id="legend"></div></div>
 <div id="bar">
 <button id="play">❚❚</button><button id="next" style="display:none">Next ▸</button>
 <button id="spd">1×</button><button id="learn" title="Pause at each phase">Learn</button>
 <button id="pStart">Start</button><button id="pEnd">End</button>
-<button id="vw">View: 3D</button><button id="mus">Muscles</button><button id="clo">Clothes</button>
+<button id="md">2D</button><button id="vw">View: 3D</button><button id="sty">All red</button><button id="sex">♂ Male</button><button id="mus">Muscles</button><button id="clo">Clothes</button>
 </div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 

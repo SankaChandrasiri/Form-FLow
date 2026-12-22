@@ -2,6 +2,7 @@
 
 Workout planner for **gym, calisthenics, yoga and stretching** on Android and iPhone.
 
+- **2D illustrated muscle demos (default)**: anatomy-poster style male and female figures (red-orange muscles with fibre lines, white tendons, grey mannequin head, blue sportswear), in **side and front view**, animated from the same rig. Targets glow; "Targets" mode greys the other muscles.
 - **3D anatomical demos** for 31 exercises: a muscle-model figure you can rotate and zoom, play at 1×, ½× or ¼×, or step through phase by phase ("Learn"), with **Start** and **End** poses. Target muscles glow red (main) and orange (helpers).
 - **Muscles worked** front/back body map, check-mark technique cues and common mistakes on every exercise.
 - **Manual schedule**: add any exercise to any weekday with your own **weight (kg), sets, reps or hold time, and effort (RPE)**, e.g. *Biceps curl · 50 kg · 3 sets × 10*.
@@ -77,6 +78,7 @@ python3 scripts/check_player.py   # headless IK reach audit + key-pose screensho
 
 | Path | What it is |
 |---|---|
+| `src/anim/flat.ts` | the 2D illustrated figure: hand-drawn body parts (side + front art) placed by projecting the rig, plus 2D props |
 | `src/anim/anatomy.ts` | the anatomical figure: muscle bellies with fibre texture on a jointed rig |
 | `src/anim/engine.ts` | three.js player: keyframes, two-bone IK, props, camera, muscle highlighting |
 | `src/anim/motions.ts` | keyframes for every exercise (add new exercises here) |

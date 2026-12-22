@@ -8,10 +8,11 @@ import { EXERCISES, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 
 const D2R = Math.PI / 180;
 
-import { buildRig, DIM, paint, type LimbNodes, type Rig } from './anatomy';
+import { buildRig, DIM, paint, type LimbNodes, type Rig, type Sex } from './anatomy';
+import { drawFigure, drawProps, project, type Fit, type Style, type View2D } from './flat';
 
 const COL = {
-  floor: 0xe4e8ee, mat: 0x3d7fd6, metal: 0x9aa3ae, plate: 0x30343b, wood: 0x7a5a42, frame: 0x6b7480,
+  floor: 0xf4f4f5, mat: 0xdde1e6, metal: 0x9aa3ae, plate: 0x30343b, wood: 0x7a5a42, frame: 0x6b7480,
   primary: 0xf03a22, secondary: 0xff9b2f,
 };
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
@@ -85,6 +86,44 @@ function lKey(a: RKey, b: RKey, t: number): RKey {
 }
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+// ───────────────────────── smooth (spline) interpolation ─────────────────────────
+// Every numeric value of a pose is flattened into one vector, then interpolated with a time-aware
+// cubic Hermite (Catmull-Rom) spline through all keys. Velocity is continuous, so the figure flows
+// through keyframes instead of stopping at each one; keys that repeat a pose (holds) get zero velocity.
+function flatLimb(l: RLimb, out: number[]) { out.push(...l.a, l.b, ...l.end, ...l.pole, l.gy, l.gz); }
+function flatten(k: RKey): number[] {
+  const o: number[] = [...k.p, ...k.r, ...k.spine, ...k.neck, ...k.bar];
+  flatLimb(k.la, o); flatLimb(k.ra, o); flatLimb(k.ll, o); flatLimb(k.rl, o);
+  return o;
+}
+function unflatLimb(tpl: RLimb, v: number[], i: number): [RLimb, number] {
+  const g = (n: number) => v.slice(i, (i += n)) as unknown as V3;
+  const a = g(3); const b = v[i++]; const end = g(3); const pole = g(3); const gy = v[i++]; const gz = v[i++];
+  return [{ mode: tpl.mode, hasEnd: tpl.hasEnd, a, b, end, pole, gy, gz }, i];
+}
+function unflatten(tpl: RKey, v: number[]): RKey {
+  let i = 0; const g = () => v.slice(i, (i += 3)) as unknown as V3;
+  const p = g(), r = g(), spine = g(), neck = g(), bar = g();
+  let la: RLimb, ra: RLimb, ll: RLimb, rl: RLimb;
+  [la, i] = unflatLimb(tpl.la, v, i); [ra, i] = unflatLimb(tpl.ra, v, i);
+  [ll, i] = unflatLimb(tpl.ll, v, i); [rl, i] = unflatLimb(tpl.rl, v, i);
+  return { ...tpl, p, r, spine, neck, bar, la, ra, ll, rl };
+}
+const sameModes = (a: RKey, b: RKey) => a.la.mode === b.la.mode && a.ra.mode === b.ra.mode && a.ll.mode === b.ll.mode && a.rl.mode === b.rl.mode;
+const near = (a: number[], b: number[]) => a.every((x, j) => Math.abs(x - b[j]) < 1e-6);
+
+/** Hermite tangent at key P1 (time t1) from its neighbours; zero next to a hold */
+function tangent(P0: number[], P1: number[], P2: number[], dtPrev: number, dtNext: number): number[] {
+  if (near(P0, P1) || near(P1, P2)) return P1.map(() => 0);
+  return P1.map((_, j) => {
+    const m = (P2[j] - P0[j]) / (dtPrev + dtNext);
+    // keep the curve from overshooting at turning points (monotone cubic rule)
+    const d1 = P1[j] - P0[j], d2 = P2[j] - P1[j];
+    return d1 * d2 <= 0 ? 0 : m;
+  });
+}
+
+
 // ───────────────────────── posing ─────────────────────────
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion();
@@ -153,6 +192,8 @@ export class Player {
   legSled: THREE.Group | null = null;
   cable: THREE.Line | null = null;
   keys: RKey[] = [];
+  flats: number[][] = [];
+  clock = 0;
   motion: Motion | null = null;
   total = 1;
   t = 0;
@@ -160,7 +201,18 @@ export class Player {
   playing = true;
   stepMode = false;
   showMuscles = true;
-  showClothes = true;
+  showClothes = false;
+  sex: Sex = 'male';
+  mode: '2d' | '3d' = '3d';
+  view2d: View2D = 'side';
+  style2d: Style = 'full';
+  ctx2d: CanvasRenderingContext2D | null = null;
+  fit2d: Fit = { S: 300, ox: 0, oy: 0 };
+  barPos = new THREE.Vector3();
+  pump = 0;
+  lastDt = 1 / 60;
+  private ptDir = new THREE.Vector3(0, -1, -0.4).normalize();
+  private ptPrev = new THREE.Vector3();
   exerciseId = '';
   lastErr = 0;
   onCue: (cue: string, idx: number, n: number, work: boolean) => void = () => {};
@@ -171,7 +223,7 @@ export class Player {
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.setClearColor(0xf1f4f8);
+    this.renderer.setClearColor(0xf5f5f6);
     this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.0;
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.05, 50);
     this.controls = new OrbitControls(this.camera, canvas);
@@ -180,27 +232,93 @@ export class Player {
     this.controls.maxPolarAngle = Math.PI * 0.53;
 
     const s = this.scene;
-    s.fog = new THREE.Fog(0xf1f4f8, 6, 14);
-    s.add(new THREE.HemisphereLight(0xffffff, 0xb8c0cc, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+    s.fog = new THREE.Fog(0xf5f5f6, 6, 14);
+    s.add(new THREE.HemisphereLight(0xffffff, 0xd8d8dc, 2.1));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536); sun.shadow.radius = 4;
     const sc = sun.shadow.camera as THREE.OrthographicCamera;
     sc.left = -2.5; sc.right = 2.5; sc.top = 3; sc.bottom = -2; sc.near = 0.5; sc.far = 12;
-    sun.shadow.bias = -0.0005;
+    sun.shadow.bias = -0.0005; (sun.shadow as any).intensity = 0.45;
     s.add(sun);
-    const rim = new THREE.DirectionalLight(0xfff1e8, 0.9); rim.position.set(-3, 2.5, -3); s.add(rim);
+    const rim = new THREE.DirectionalLight(0xffe6dc, 1.3); rim.position.set(-3, 2.5, -3); s.add(rim);
     const fill = new THREE.DirectionalLight(0xdfe9ff, 0.6); fill.position.set(-2.5, 1.5, 3); s.add(fill);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: COL.floor, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
-    const grid = new THREE.PolarGridHelper(4.5, 8, 6, 48, 0xd3d9e1, 0xdbe0e7); grid.position.y = 0.002; s.add(grid);
+    
     s.add(this.propsGroup);
-    this.rig = buildRig(s);
+    this.rig = buildRig(s, this.sex);
+    for (const { mesh } of this.rig.muscles) mesh.userData.base = mesh.scale.clone();
   }
 
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  }
+
+  attach2D(c: HTMLCanvasElement) { this.ctx2d = c.getContext('2d'); }
+
+  /** scale and centre the 2D drawing so the whole movement (and its props) fits the canvas */
+  computeFit() {
+    const c = this.ctx2d?.canvas; if (!c || !this.motion) return;
+    const unit: Fit = { S: 1, ox: 0, oy: 0 };
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const add = (v: THREE.Vector3) => { const [x, y] = project(v, this.view2d, unit); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+    const R = this.rig, saveT = this.t;
+    for (let t = 0; t < this.total; t += Math.max(0.1, this.total / 40)) {
+      this.pose(t);
+      for (const n of [R.root, R.neck, R.lArm.end, R.rArm.end, R.lLeg.end, R.rLeg.end, R.lArm.lower, R.rArm.lower, R.lLeg.lower, R.rLeg.lower])
+        add(n.getWorldPosition(new THREE.Vector3()));
+      add(R.neck.localToWorld(new THREE.Vector3(0, 0.33, 0)));
+      add(new THREE.Vector3(0, 0, 0));
+    }
+    const props = this.motion.props ?? [];
+    if (props.includes('barbell')) { add(this.barPos.clone().add(new THREE.Vector3(this.view2d === 'front' ? 0.85 : 0, 0.23, 0.23))); add(this.barPos.clone().add(new THREE.Vector3(this.view2d === 'front' ? -0.85 : 0, -0.23, -0.23))); }
+    if (props.includes('pullupBar')) add(new THREE.Vector3(0, 2.4, 0));
+    this.t = saveT; this.pose(saveT);
+    const W = c.width, H = c.height, top = H * 0.15, bottom = H * 0.17, side = W * 0.05;
+    const w = Math.max(0.6, x1 - x0) + 0.3, h = Math.max(1.0, y1 - y0) + 0.08;
+    const S = Math.min((W - 2 * side) / w, (H - top - bottom) / h);
+    this.fit2d = { S, ox: W / 2 - ((x0 + x1) / 2) * S, oy: top + (H - top - bottom) / 2 - ((y0 + y1) / 2) * S };
+  }
+
+  draw2D() {
+    const ctx = this.ctx2d!, c = ctx.canvas, f = this.fit2d, R = this.rig;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const bg = ctx.createLinearGradient(0, 0, 0, c.height);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#eef1f6');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+    // soft floor shadow under the body
+    const pelvis = R.root.getWorldPosition(new THREE.Vector3());
+    const g0 = project(new THREE.Vector3(pelvis.x, 0, pelvis.z), this.view2d, f);
+    const sh = ctx.createRadialGradient(g0[0], g0[1], 1, g0[0], g0[1], f.S * 0.5);
+    sh.addColorStop(0, 'rgba(40,50,70,0.22)'); sh.addColorStop(1, 'rgba(40,50,70,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(g0[0], g0[1], f.S * 0.5, f.S * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    const props = this.motion?.props ?? [];
+    const ex = EXERCISES.find(e => e.id === this.exerciseId);
+    const hands = [R.lArm.end, R.rArm.end].map(n => n.localToWorld(new THREE.Vector3(0, -0.05, 0)));
+    const chestP = R.chest.getWorldPosition(new THREE.Vector3());
+    const nearHand = hands.map(h => this.view2d === 'side' ? h.x - chestP.x : h.z - chestP.z);
+    const pd = { bar: this.barPos, hands, nearHand };
+    drawProps(ctx, props, this.view2d, f, pd, 'back');
+    const on = this.showMuscles;
+    drawFigure(ctx, R, this.view2d, f, {
+      prim: new Set(on ? ex?.primary ?? [] : []), sec: new Set(on ? ex?.secondary ?? [] : []),
+      style: on ? this.style2d : 'full', pulse: 0.25 + 0.75 * this.pump, female: this.sex === 'female',
+      tail: THREE.MathUtils.clamp(-(this.ptDir.z + 0.45) * 0.9, -0.5, 0.5),
+    });
+    drawProps(ctx, props, this.view2d, f, pd, 'front');
+  }
+
+  /** switch between the male and female figure */
+  setSex(sex: Sex) {
+    if (sex === this.sex) return;
+    this.sex = sex;
+    this.scene.remove(this.rig.root);
+    this.rig.root.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); });
+    this.rig = buildRig(this.scene, sex);
+    for (const { mesh } of this.rig.muscles) mesh.userData.base = mesh.scale.clone();
+    if (this.exerciseId) { const t = this.t, v = this.camera.position.clone(), tg = this.controls.target.clone(); this.load(this.exerciseId); this.t = t; this.camera.position.copy(v); this.controls.target.copy(tg); }
   }
 
   load(id: string) {
@@ -209,11 +327,14 @@ export class Player {
     this.exerciseId = id; this.motion = m;
     this.keys = resolve(m);
     this.total = this.keys.reduce((s, k) => s + k.d, 0);
+    this.flats = this.keys.map(flatten);
+    this.view2d = m.view2d ?? (m.camera && Math.abs(Math.sin((m.camera.az) * D2R)) < 0.5 ? 'front' : 'side');
     this.t = 0; this.lastSeg = -1;
     this.buildProps(m.props ?? []);
     this.paintMuscles();
     this.view('default');
     this.pose(0);
+    this.computeFit();
   }
 
   viewIdx = 0;
@@ -242,7 +363,7 @@ export class Player {
         b.add(cyl(0.014, 2.0, COL.metal, 'x'));
         for (const s of [1, -1]) {
           const pl = cyl(0.225, 0.05, COL.plate, 'x', 0.8, 0.1); pl.position.x = s * 0.72; b.add(pl);
-          const pl2 = cyl(0.17, 0.035, 0x3d6fb0, 'x', 0.8, 0.1); pl2.position.x = s * 0.77; b.add(pl2);
+          const pl2 = cyl(0.17, 0.035, 0x1c1f24, 'x', 0.8, 0.1); pl2.position.x = s * 0.77; b.add(pl2);
           const col = cyl(0.03, 0.03, COL.metal, 'x'); col.position.x = s * 0.8; b.add(col);
         }
         g.add(b); this.barbell = b;
@@ -306,11 +427,31 @@ export class Player {
     let acc = 0, i = 0;
     const tt = ((t % this.total) + this.total) % this.total;
     for (i = 0; i < n; i++) { if (tt < acc + this.keys[i].d || i === n - 1) break; acc += this.keys[i].d; }
-    const a = this.keys[i], b = this.keys[(i + 1) % n];
-    const u = ease(THREE.MathUtils.clamp((tt - acc) / a.d, 0, 1));
-    const k = lKey(a, b, u);
+    const i0 = (i - 1 + n) % n, i2 = (i + 1) % n, i3 = (i + 2) % n;
+    const a = this.keys[i], b = this.keys[i2];
+    const h = a.d, s = THREE.MathUtils.clamp((tt - acc) / h, 0, 1);
+    let k: RKey;
+    const F = this.flats;
+    if (n >= 3 && sameModes(this.keys[i0], a) && sameModes(a, b) && sameModes(b, this.keys[i3])) {
+      const P1 = F[i], P2 = F[i2];
+      if (near(P1, P2)) k = a; // hold
+      else {
+        const m1 = tangent(F[i0], P1, P2, this.keys[i0].d, h);
+        const m2 = tangent(P1, P2, F[i3], h, b.d);
+        if (m1.every(x => x === 0) && m2.every(x => x === 0)) {
+          // start and end at rest: quintic "smootherstep" (zero velocity AND acceleration at both ends, no jerk)
+          const q = s * s * s * (s * (s * 6 - 15) + 10);
+          k = unflatten(a, P1.map((p, j) => p + (P2[j] - p) * q));
+          if (i !== this.lastSeg) { this.lastSeg = i; this.onCue(a.cue, i, n, a.work); }
+          return this.applyPose(k, a.work, s);
+        }
+        const s2 = s * s, s3 = s2 * s;
+        const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+        k = unflatten(a, P1.map((p, j) => h00 * p + h10 * h * m1[j] + h01 * P2[j] + h11 * h * m2[j]));
+      }
+    } else k = lKey(a, b, ease(s));
     if (i !== this.lastSeg) { this.lastSeg = i; this.onCue(a.cue, i, n, a.work); }
-    return this.applyPose(k, a.work, u);
+    return this.applyPose(k, a.work, s);
   }
 
   applyPose(k: RKey, work: boolean, u: number): number {
@@ -320,6 +461,10 @@ export class Player {
     R.spine.rotation.set((k.spine[0] / 2) * D2R, (k.spine[1] / 2) * D2R, (k.spine[2] / 2) * D2R);
     R.chest.rotation.set((k.spine[0] / 2) * D2R, (k.spine[1] / 2) * D2R, (k.spine[2] / 2) * D2R);
     R.neck.rotation.set(k.neck[0] * D2R, k.neck[1] * D2R, k.neck[2] * D2R);
+    // gentle breathing (about 15 breaths a minute) so holds look alive
+    const br = Math.sin(this.clock * Math.PI * 2 / 4);
+    R.chest.rotation.x -= br * 0.8 * D2R;
+    R.chest.scale.set(1 + br * 0.012, 1, 1 + br * 0.02);
     R.root.updateMatrixWorld(true);
 
     let bar = new THREE.Vector3(...k.bar);
@@ -343,14 +488,52 @@ export class Player {
       }
     }
     if (this.legSled) this.legSled.position.copy(bar);
+    this.barPos.copy(bar);
+
+    // muscles bulge as their joint bends (biceps with elbow flexion, hamstrings/calves with knee flexion)
+    // and target muscles swell slightly while they work
+    const flexOf = (L: LimbNodes) => {
+      const a = new THREE.Vector3(0, -1, 0).applyQuaternion(L.upper.getWorldQuaternion(new THREE.Quaternion()));
+      const b = new THREE.Vector3(0, -1, 0).applyQuaternion(L.lower.getWorldQuaternion(new THREE.Quaternion()));
+      return THREE.MathUtils.clamp(a.angleTo(b) / (140 * D2R), 0, 1);
+    };
+    const flex = new Map<THREE.Object3D, number>();
+    for (const L of [R.lArm, R.rArm, R.lLeg, R.rLeg]) { const f = flexOf(L); flex.set(L.upper, f); flex.set(L.lower, f); }
+    const pump = work ? Math.sin(u * Math.PI) : 0;
+    this.pump = pump;
+    for (const { id, mesh } of R.muscles) {
+      const base = mesh.userData.base as THREE.Vector3 | undefined;
+      if (!base) continue;
+      const f = flex.get(mesh.parent!) ?? 0;
+      let g = 1;
+      if (id === 'biceps' || id === 'forearms') g += 0.24 * f;
+      else if (id === 'triceps') g -= 0.06 * f;
+      else if (id === 'hamstrings' || id === 'calves') g += 0.1 * f;
+      if (mesh.userData.role === 2) g += 0.05 * pump;
+      mesh.scale.set(base.x * g, base.y * (1 - (g - 1) * 0.25), base.z * g);
+    }
 
     // pulse the target muscles while they work
-    const glow = work ? 0.12 + 0.22 * Math.sin(u * Math.PI) : 0.06;
+    const glow = work ? 0.05 + 0.15 * Math.sin(u * Math.PI) : 0.03;
     for (const { mesh } of R.muscles) {
       const role = mesh.userData.role as number;
       const m = mesh.material as THREE.MeshPhysicalMaterial;
       m.emissive.setHex(role === 2 ? COL.primary : role === 1 ? COL.secondary : 0);
       m.emissiveIntensity = role ? glow * (role === 2 ? 0.9 : 0.5) : 0;
+    }
+    // ponytail: a damped spring that trails the head's motion
+    if (R.ponytail) {
+      const p = R.ponytail.getWorldPosition(new THREE.Vector3());
+      const vel = p.clone().sub(this.ptPrev).divideScalar(Math.max(1e-3, this.lastDt));
+      this.ptPrev.copy(p);
+      const hq = R.neck.getWorldQuaternion(new THREE.Quaternion());
+      const rest = new THREE.Vector3(0, -0.55, -1).applyQuaternion(hq).add(new THREE.Vector3(0, -1.4, 0)).normalize();
+      const kk = Math.min(1, this.lastDt * 7);
+      this.ptDir.lerp(rest, kk).addScaledVector(vel, -0.05 * kk * 3).normalize();
+      // never swing into the head: keep it behind the neck plane
+      const back = new THREE.Vector3(0, 0, -1).applyQuaternion(hq);
+      if (this.ptDir.dot(back) < 0.05) this.ptDir.addScaledVector(back, 0.05 - this.ptDir.dot(back)).normalize();
+      setWorldQuat(R.ponytail, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), this.ptDir));
     }
     this.lastErr = err;
     return err;
@@ -358,6 +541,8 @@ export class Player {
 
   /** advance by dt seconds; in step mode, pause at each phase boundary */
   tick(dt: number) {
+    this.clock += dt;
+    if (dt > 0) this.lastDt = dt;
     if (this.playing) {
       const before = this.segmentAt(this.t);
       this.t += dt * this.speed;
@@ -367,8 +552,8 @@ export class Player {
       }
     }
     this.pose(this.t);
-    this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    if (this.mode === '2d' && this.ctx2d) this.draw2D();
+    else { this.controls.update(); this.renderer.render(this.scene, this.camera); }
   }
   segmentAt(t: number) {
     const tt = ((t % this.total) + this.total) % this.total; let acc = 0;

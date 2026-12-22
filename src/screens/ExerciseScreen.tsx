@@ -41,7 +41,7 @@ export default function ExerciseScreen({ id, onBack }: { id: string; onBack(): v
           <Text style={{ color: '#b9c9f2', fontSize: 11.5, marginTop: 2 }}>{plan ? 'From your schedule' : 'Suggested for you'} · {CATEGORY_LABEL[ex.category]} · {ex.equipment}</Text>
         </View>
         <Player3D exerciseId={id} />
-        <Sub style={{ marginTop: 6, marginBottom: 12, fontSize: 12 }}>Drag to rotate · pinch to zoom · Start / End show the two key positions · Learn pauses at each phase</Sub>
+        <Sub style={{ marginTop: 6, marginBottom: 12, fontSize: 12 }}>2D / 3D switches the drawing style · View: Side / Front · Start / End show the two key positions · Learn pauses at each phase · ♂/♀ changes the model</Sub>
 
         <Card>
           <H2>Muscles worked</H2>

@@ -22,6 +22,11 @@ export function ProfileForm({ initial, onSave, cta }: { initial: Profile; onSave
         <Row style={{ flexWrap: 'wrap' }}>
           {(['beginner', 'intermediate', 'advanced'] as Level[]).map(l => <Chip key={l} label={l[0].toUpperCase() + l.slice(1)} on={p.level === l} onPress={() => setP({ ...p, level: l })} />)}
         </Row>
+        <Text style={{ color: C.sub, fontSize: 12, fontWeight: '600', marginTop: 12, marginBottom: 6 }}>3D DEMO FIGURE</Text>
+        <Row>
+          <Chip label="♂ Male model" on={(p.figure ?? 'male') === 'male'} onPress={() => setP({ ...p, figure: 'male' })} />
+          <Chip label="♀ Female model" on={p.figure === 'female'} onPress={() => setP({ ...p, figure: 'female' })} />
+        </Row>
         <Sub style={{ marginTop: 8, fontSize: 12 }}>Beginner: under ~6 months of regular training. Effort (RPE) only adjusts loads from intermediate up, because new lifters tend to misjudge it.</Sub>
       </Card>
       <Btn title={cta} onPress={() => onSave(p)} disabled={!p.bodyweightKg} />

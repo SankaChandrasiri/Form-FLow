@@ -87,7 +87,7 @@ export const MOTIONS: Record<string, Motion> = {
     ],
   },
   lateral_raise: {
-    props: ['dumbbells'], camera: cam(20, 5, 3.0, [0, 1.2, 0]),
+    props: ['dumbbells'], camera: cam(20, 5, 3.8, [0, 1.15, 0]),
     keys: [
       { d: 0.3, cue: 'Soft elbows, shoulders down', arms: { fk: [6, 10, 0], bend: 12 }, legs: { fk: [0, 3, 0], bend: 3 } },
       { d: 1.1, cue: 'Lead with the elbows out to the side', work: true },

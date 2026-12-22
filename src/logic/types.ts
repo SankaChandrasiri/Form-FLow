@@ -5,6 +5,8 @@ export interface Profile {
   bodyweightKg: number;
   level: Level;
   age: number | null;
+  /** which 3D figure demonstrates the exercises */
+  figure?: 'male' | 'female';
 }
 
 /** One exercise on one weekday of the weekly schedule (day: 0 = Monday … 6 = Sunday). */
