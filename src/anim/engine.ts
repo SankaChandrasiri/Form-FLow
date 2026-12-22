@@ -8,11 +8,12 @@ import { EXERCISES, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 
 const D2R = Math.PI / 180;
 
-import { buildRig, DIM, paint, type LimbNodes, type Rig, type Sex } from './anatomy';
+import { buildRig, type HandSpec, type LimbNodes, type Rig, type Sex } from './figure';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { drawFigure, drawProps, project, type Fit, type Style, type View2D } from './flat';
 
 const COL = {
-  floor: 0xf4f4f5, mat: 0xdde1e6, metal: 0x9aa3ae, plate: 0x30343b, wood: 0x7a5a42, frame: 0x6b7480,
+  floor: 0xf4f4f5, mat: 0xa9b6c6, metal: 0x9aa3ae, plate: 0x30343b, wood: 0x7a5a42, frame: 0x6b7480,
   primary: 0xf03a22, secondary: 0xff9b2f,
 };
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
@@ -33,8 +34,8 @@ function cyl(r: number, len: number, color: number, axis: 'x' | 'y' | 'z' = 'y',
   m.castShadow = true;
   return m;
 }
-type Side = 1 | -1;
-void (0 as unknown as Side);
+/** how much lower this body's ankle sits than the 7 cm the keyframes assume */
+const ANKLE = 0.012;
 
 // ───────────────────────── keyframe resolution ─────────────────────────
 interface RLimb { mode: 'fk' | 'ik' | 'grip'; a: V3; b: number; end: V3; hasEnd: boolean; pole: V3; gy: number; gz: number }
@@ -144,7 +145,7 @@ function basisQuat(dir: THREE.Vector3, front: THREE.Vector3, out: THREE.Quaterni
 }
 
 /** returns reach error in metres (0 when the target is reachable) */
-function solveIK(L: LimbNodes, target: THREE.Vector3, pole: V3, end: V3 | null): number {
+function solveIK(L: LimbNodes, target: THREE.Vector3, pole: V3, end: V3 | null, DIM: Rig['figure']['dims']): number {
   const L1 = L.arm ? DIM.upperArm : DIM.thigh, L2 = L.arm ? DIM.foreArm : DIM.shin;
   L.upper.rotation.set(0, 0, 0); L.lower.rotation.set(0, 0, 0); L.upper.updateMatrixWorld(true);
   const A = L.upper.getWorldPosition(new THREE.Vector3());
@@ -188,6 +189,12 @@ export class Player {
   controls: OrbitControls;
   rig: Rig;
   propsGroup = new THREE.Group();
+  dumbbells: THREE.Group[] = [];
+  key!: THREE.DirectionalLight;
+  rim!: THREE.DirectionalLight;
+  hand: HandSpec = { kind: 'free', pron: 80, curl: 0.25 };
+  private scap = [new THREE.Quaternion(), new THREE.Quaternion()];
+  private slow = 0;
   barbell: THREE.Group | null = null;
   legSled: THREE.Group | null = null;
   cable: THREE.Line | null = null;
@@ -201,7 +208,6 @@ export class Player {
   playing = true;
   stepMode = false;
   showMuscles = true;
-  showClothes = false;
   sex: Sex = 'male';
   mode: '2d' | '3d' = '3d';
   view2d: View2D = 'side';
@@ -224,36 +230,36 @@ export class Player {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(0xf5f5f6);
-    this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.0;
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.05, 50);
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true; this.controls.enablePan = false;
-    this.controls.minDistance = 1.5; this.controls.maxDistance = 7;
+    this.controls.minDistance = 0.8; this.controls.maxDistance = 7;
     this.controls.maxPolarAngle = Math.PI * 0.53;
 
     const s = this.scene;
     s.fog = new THREE.Fog(0xf5f5f6, 6, 14);
-    s.add(new THREE.HemisphereLight(0xffffff, 0xd8d8dc, 2.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
-    sun.shadow.mapSize.set(1536, 1536); sun.shadow.radius = 4;
-    const sc = sun.shadow.camera as THREE.OrthographicCamera;
-    sc.left = -2.5; sc.right = 2.5; sc.top = 3; sc.bottom = -2; sc.near = 0.5; sc.far = 12;
-    sun.shadow.bias = -0.0005; (sun.shadow as any).intensity = 0.45;
-    s.add(sun);
-    const rim = new THREE.DirectionalLight(0xffe6dc, 1.3); rim.position.set(-3, 2.5, -3); s.add(rim);
-    const fill = new THREE.DirectionalLight(0xdfe9ff, 0.6); fill.position.set(-2.5, 1.5, 3); s.add(fill);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: COL.floor, roughness: 0.95 }));
+    // white photo studio: soft room light plus a key and a rim light that follow the camera
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.5; pm.dispose();
+    const key = this.key = new THREE.DirectionalLight(0xffffff, 1.35);
+    key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.radius = 6;
+    const sc = key.shadow.camera as THREE.OrthographicCamera;
+    sc.left = -2; sc.right = 2; sc.top = 2.4; sc.bottom = -1.6; sc.near = 0.5; sc.far = 12;
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.006;
+    this.rim = new THREE.DirectionalLight(0xffffff, 1.1);
+    s.add(key, this.rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.ShadowMaterial({ opacity: 0.15 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     
     s.add(this.propsGroup);
     this.rig = buildRig(s, this.sex);
-    for (const { mesh } of this.rig.muscles) mesh.userData.base = mesh.scale.clone();
   }
 
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    if (this.motion) this.view('default');
   }
 
   attach2D(c: HTMLCanvasElement) { this.ctx2d = c.getContext('2d'); }
@@ -315,9 +321,8 @@ export class Player {
     if (sex === this.sex) return;
     this.sex = sex;
     this.scene.remove(this.rig.root);
-    this.rig.root.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); });
+    this.scene.remove(this.rig.figure.mesh);
     this.rig = buildRig(this.scene, sex);
-    for (const { mesh } of this.rig.muscles) mesh.userData.base = mesh.scale.clone();
     if (this.exerciseId) { const t = this.t, v = this.camera.position.clone(), tg = this.controls.target.clone(); this.load(this.exerciseId); this.t = t; this.camera.position.copy(v); this.controls.target.copy(tg); }
   }
 
@@ -329,50 +334,86 @@ export class Player {
     this.total = this.keys.reduce((s, k) => s + k.d, 0);
     this.flats = this.keys.map(flatten);
     this.view2d = m.view2d ?? (m.camera && Math.abs(Math.sin((m.camera.az) * D2R)) < 0.5 ? 'front' : 'side');
+    const pr = m.props ?? [];
+    this.hand = m.hand ?? (pr.includes('barbell') || pr.includes('pullupBar') || pr.includes('latMachine') ? { kind: 'barX', pron: 80, curl: 1 }
+      : pr.includes('dipBars') ? { kind: 'barZ', pron: 80, curl: 1 } : { kind: 'free', pron: 80, curl: pr.includes('dumbbells') ? 1 : 0.2 });
+    this.rig.figure.setCurl(this.hand.curl);
     this.t = 0; this.lastSeg = -1;
     this.buildProps(m.props ?? []);
     this.paintMuscles();
+    this.measure();
     this.view('default');
     this.pose(0);
     this.computeFit();
   }
 
+  private reach: THREE.Vector3[] = [];
+  /** points the body and its weights pass through, used to frame the camera */
+  private measure() {
+    const R = this.rig, P = this.reach = [] as THREE.Vector3[], v = () => new THREE.Vector3();
+    for (let i = 0; i < 14; i++) {
+      this.pose(this.total * i / 14);
+      for (const n of [R.root, R.chest, R.lArm.upper, R.rArm.upper, R.lArm.lower, R.rArm.lower, R.lLeg.lower, R.rLeg.lower]) P.push(n.getWorldPosition(v()));
+      P.push(R.neck.localToWorld(new THREE.Vector3(0, 0.30, 0.04)), R.neck.localToWorld(new THREE.Vector3(0, 0.16, 0.14)));
+      for (const L of [R.lLeg, R.rLeg]) P.push(L.end.localToWorld(new THREE.Vector3(0, -0.06, 0.2)), L.end.localToWorld(new THREE.Vector3(0, -0.06, -0.08)));
+      for (const h of R.figure.palms) P.push(h.clone(), h.clone().add(new THREE.Vector3(0, 0.08, 0)));
+      if (this.motion?.props?.includes('barbell')) for (const s of [1, -1]) for (const y of [0.225, -0.225]) P.push(this.barPos.clone().add(new THREE.Vector3(s * 0.74, y, 0)));
+    }
+  }
+
   viewIdx = 0;
   view(name: 'default' | 'front' | 'side' | 'back' | 'top') {
     const c = this.motion?.camera ?? { az: 45, el: 10, dist: 3.2, target: [0, 0.9, 0] as V3 };
-    const tgt = new THREE.Vector3(...(c.target ?? [0, 0.9, 0]));
     const az = name === 'front' ? 0 : name === 'side' ? 90 : name === 'back' ? 180 : name === 'top' ? 30 : c.az;
     const el = name === 'top' ? 62 : name === 'default' ? c.el : 8;
-    const r = c.dist * 0.9;
-    this.camera.position.set(tgt.x + r * Math.sin(az * D2R) * Math.cos(el * D2R), tgt.y + r * Math.sin(el * D2R), tgt.z + r * Math.cos(az * D2R) * Math.cos(el * D2R));
+    // frame the whole movement: fit every sampled body point (and the weights) into the free part of the view
+    const n = new THREE.Vector3(Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R), Math.cos(az * D2R) * Math.cos(el * D2R));
+    const rt = new THREE.Vector3(Math.cos(az * D2R), 0, -Math.sin(az * D2R)), up = new THREE.Vector3().crossVectors(n, rt);
+    const mid = new THREE.Vector3(), box = new THREE.Box3().setFromPoints(this.reach); box.getCenter(mid);
+    const tv = Math.tan(this.camera.fov * D2R / 2) * 0.76, th = Math.tan(this.camera.fov * D2R / 2) * this.camera.aspect * 0.92;
+    let r = 1.5, tgt = mid.clone();
+    for (let k = 0; k < 4; k++) {
+      let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const d = this.reach.map(p => p.clone().sub(tgt));
+      for (const q of d) { x0 = Math.min(x0, q.dot(rt)); x1 = Math.max(x1, q.dot(rt)); y0 = Math.min(y0, q.dot(up)); y1 = Math.max(y1, q.dot(up)); }
+      tgt.addScaledVector(rt, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
+      r = Math.max(1.5, ...this.reach.map(p => { const q = p.clone().sub(tgt); return q.dot(n) + Math.max(Math.abs(q.dot(rt)) / th, Math.abs(q.dot(up)) / tv); }));
+    }
+    this.controls.maxDistance = Math.max(7, r * 1.4);
+    this.camera.position.copy(tgt).addScaledVector(n, r);
     this.controls.target.copy(tgt);
     this.controls.update();
   }
 
   paintMuscles() {
     const ex = EXERCISES.find(e => e.id === this.exerciseId);
-    paint(this.rig, new Set(ex?.primary ?? []), new Set(ex?.secondary ?? []), this.showMuscles, this.showClothes);
+    const on = this.showMuscles;
+    this.rig.figure.setColors(new Set(on ? ex?.primary ?? [] : []), new Set(on ? ex?.secondary ?? [] : []));
   }
 
   buildProps(props: Prop[]) {
-    const g = this.propsGroup; g.clear(); this.barbell = null; this.legSled = null; this.cable = null;
-    for (const s of [this.rig.lArm, this.rig.rArm]) for (const c of [...s.end.children]) if (c.userData.dumbbell) s.end.remove(c);
+    const g = this.propsGroup; g.clear(); this.barbell = null; this.legSled = null; this.cable = null; this.dumbbells = [];
     for (const p of props) {
       if (p === 'barbell') {
         const b = new THREE.Group();
-        b.add(cyl(0.014, 2.0, COL.metal, 'x'));
+        b.add(cyl(0.014, 1.35, COL.metal, 'x', 0.3, 0.85));
         for (const s of [1, -1]) {
-          const pl = cyl(0.225, 0.05, COL.plate, 'x', 0.8, 0.1); pl.position.x = s * 0.72; b.add(pl);
-          const pl2 = cyl(0.17, 0.035, 0x1c1f24, 'x', 0.8, 0.1); pl2.position.x = s * 0.77; b.add(pl2);
-          const col = cyl(0.03, 0.03, COL.metal, 'x'); col.position.x = s * 0.8; b.add(col);
+          const sl = cyl(0.024, 0.42, COL.metal, 'x', 0.3, 0.85); sl.position.x = s * 0.86; b.add(sl);
+          let x = 0.70;
+          for (const [R, L] of [[0.225, 0.045], [0.2, 0.036], [0.165, 0.032], [0.13, 0.028], [0.1, 0.024]]) {
+            const pl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 56), mat(0x1b1c1f, 0.5, 0.25)); pl.rotation.z = Math.PI / 2; pl.position.x = s * x; pl.castShadow = true; b.add(pl);
+            const lip = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, R * 0.05, 8, 56), mat(0x1b1c1f, 0.5, 0.25)); lip.rotation.y = Math.PI / 2; lip.position.x = s * (x + L / 2); b.add(lip);
+            x += L + 0.006;
+          }
+          const col = cyl(0.034, 0.03, COL.metal, 'x'); col.position.x = s * (x + 0.02); b.add(col);
         }
         g.add(b); this.barbell = b;
       } else if (p === 'dumbbells') {
-        for (const s of [this.rig.lArm, this.rig.rArm]) {
-          const d = new THREE.Group(); d.userData.dumbbell = true;
-          d.add(cyl(0.016, 0.16, COL.metal, 'x'));
-          for (const k of [1, -1]) { const w = box(0.04, 0.1, 0.1, COL.plate, 0.7, 0.2); w.position.x = k * 0.09; d.add(w); }
-          d.position.set(0, -0.05, 0); s.end.add(d);
+        for (let i = 0; i < 2; i++) {
+          const d = new THREE.Group(); d.add(cyl(0.015, 0.18, COL.metal, 'x', 0.3, 0.85));
+          for (const k of [1, -1]) for (const [R, L] of [[0.052, 0.056], [0.045, 0.074]]) {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 6), mat(0x1b1c1f, 0.5, 0.2)); w.rotation.z = Math.PI / 2; w.position.x = k * 0.107; w.castShadow = true; d.add(w);
+          }
+          g.add(d); this.dumbbells.push(d);
         }
       } else if (p === 'pullupBar') {
         const bar = cyl(0.018, 1.4, COL.metal, 'x'); bar.position.set(0, 2.35, 0); g.add(bar);
@@ -407,16 +448,16 @@ export class Player {
         const sled = new THREE.Group(); const plate = box(0.75, 0.6, 0.05, COL.plate, 0.7, 0.2); sled.add(plate);
         sled.rotation.x = -37 * D2R; g.add(sled); this.legSled = sled;
       } else if (p === 'wallLeft' || p === 'wallRight') {
-        const w = box(0.08, 2.2, 1.4, 0x3b4554); w.position.set(p === 'wallLeft' ? 0.62 : -0.62, 1.1, 0); g.add(w);
+        const w = box(0.08, 2.2, 1.4, 0xb4bcc8); w.position.set(p === 'wallLeft' ? 0.62 : -0.62, 1.1, 0); g.add(w);
       } else if (p === 'wallFront') {
-        const w = box(0.7, 1.5, 0.08, 0x3b4554); w.position.set(0.35, 0.75, 0.33);
+        const w = box(0.7, 1.5, 0.08, 0xb4bcc8); w.position.set(0.35, 0.75, 0.33);
         w.material = new THREE.MeshStandardMaterial({ color: 0x5b6b80, transparent: true, opacity: 0.28, roughness: 0.9 }); w.castShadow = false; g.add(w);
       } else if (p === 'doorway') {
         for (const s of [1, -1]) {
-          const post = box(0.12, 2.15, 0.14, 0x5a4636); post.position.set(s * 0.6, 1.075, 0.1); g.add(post);
-          const wall = box(0.9, 2.5, 0.12, 0x3b4554); wall.position.set(s * 1.11, 1.25, 0.1); g.add(wall);
+          const post = box(0.12, 2.15, 0.14, 0xa98566); post.position.set(s * 0.6, 1.075, 0.1); g.add(post);
+          const wall = box(0.9, 2.5, 0.12, 0xb4bcc8); wall.position.set(s * 1.11, 1.25, 0.1); g.add(wall);
         }
-        const lintel = box(1.32, 0.12, 0.14, 0x5a4636); lintel.position.set(0, 2.2, 0.1); g.add(lintel);
+        const lintel = box(1.32, 0.12, 0.14, 0xa98566); lintel.position.set(0, 2.2, 0.1); g.add(lintel);
       }
     }
   }
@@ -456,7 +497,8 @@ export class Player {
 
   applyPose(k: RKey, work: boolean, u: number): number {
     const R = this.rig;
-    R.root.position.set(...k.p);
+    const F = R.figure;
+    R.root.position.set(k.p[0], k.p[1] - ANKLE, k.p[2]);
     R.root.rotation.set(k.r[0] * D2R, k.r[1] * D2R, k.r[2] * D2R);
     R.spine.rotation.set((k.spine[0] / 2) * D2R, (k.spine[1] / 2) * D2R, (k.spine[2] / 2) * D2R);
     R.chest.rotation.set((k.spine[0] / 2) * D2R, (k.spine[1] / 2) * D2R, (k.spine[2] / 2) * D2R);
@@ -464,20 +506,66 @@ export class Player {
     // gentle breathing (about 15 breaths a minute) so holds look alive
     const br = Math.sin(this.clock * Math.PI * 2 / 4);
     R.chest.rotation.x -= br * 0.8 * D2R;
-    R.chest.scale.set(1 + br * 0.012, 1, 1 + br * 0.02);
     R.root.updateMatrixWorld(true);
 
     let bar = new THREE.Vector3(...k.bar);
-    if (this.motion?.barAttach === 'back') bar = R.chest.localToWorld(new THREE.Vector3(0, DIM.chestLen + 0.01, -0.11));
+    if (this.motion?.barAttach === 'back') bar = R.chest.localToWorld(R.lay.backBar.clone());
     let err = 0;
-    const limb = (L: LimbNodes, r: RLimb) => {
+    const foot = [false, false], hands = [new THREE.Quaternion(), new THREE.Quaternion()];
+    const leg = (L: LimbNodes, r: RLimb, i: number) => {
       if (r.mode === 'fk') { applyFK(L, r); return; }
-      const tgt = r.mode === 'ik' ? new THREE.Vector3(...r.a) : bar.clone().add(new THREE.Vector3(L.side * r.a[0], r.gy, r.gz));
-      err = Math.max(err, solveIK(L, tgt, r.pole, r.hasEnd ? r.end : null));
+      const y = r.a[1]; foot[i] = r.hasEnd;
+      // keyframes were authored for a 7 cm ankle height; this foot's ankle sits a little lower
+      const tgt = new THREE.Vector3(r.a[0], y - ANKLE * (1 - THREE.MathUtils.smoothstep(Math.abs(y), 0.1, 0.2)), r.a[2]);
+      err = Math.max(err, solveIK(L, tgt, r.pole, r.hasEnd ? r.end : null, F.dims));
     };
-    limb(R.lLeg, k.ll); limb(R.rLeg, k.rl);
+    leg(R.lLeg, k.ll, 0); leg(R.rLeg, k.rl, 1);
     R.root.updateMatrixWorld(true);
-    limb(R.lArm, k.la); limb(R.rArm, k.ra);
+    const arm = (L: LimbNodes, r: RLimb, i: number) => {
+      const H = this.hand;
+      this.scap[i].identity(); L.upper.position.copy(R.lay.sh[i]); L.upper.updateMatrixWorld(true);
+      const fore = () => new THREE.Vector3(0, -1, 0).applyQuaternion(L.lower.getWorldQuaternion(new THREE.Quaternion()));
+      const at = r.mode === 'ik' ? new THREE.Vector3(...r.a) : bar.clone().add(new THREE.Vector3(L.side * r.a[0], 0, 0));
+      const held = r.mode === 'grip' || (r.mode === 'ik' && H.kind !== 'free');
+      const orient = () => {
+        if (held) {
+          // fist round a bar: fingers square to the bar, palm facing the way an overhand grip faces
+          const bx = H.kind === 'barZ' ? new THREE.Vector3(0, 0, -L.side) : new THREE.Vector3(1, 0, 0);
+          const hd = fore(); hd.addScaledVector(bx, -hd.dot(bx)); if (hd.lengthSq() < 1e-4) hd.set(0, 1, 0); hd.normalize();
+          return F.handOrientation(i, hd, H.kind === 'barZ' ? new THREE.Vector3(0, -1, 0).addScaledVector(new THREE.Vector3(L.side, 0, 0), -0.8) : new THREE.Vector3().crossVectors(bx, hd));
+        }
+        const q = F.naturalHand(i, L, H.pron);
+        if (r.mode === 'ik') {
+          const low = 1 - THREE.MathUtils.smoothstep(r.a[1], 0.09, 0.3);
+          if (low > 0) { // palm flat on the floor, fingers pointing where the arm or body points
+            const hd = fore(); hd.y = 0; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())); up.y = 0;
+            const prone = new THREE.Vector3(0, 0, 1).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())).y < 0.3;
+            hd.multiplyScalar(0.6).add(up.multiplyScalar(!prone ? (hd.length() < 0.2 ? -0.5 : 0) : up.length() > 0.5 ? 1 : 0.2)).normalize();
+            q.slerp(F.handOrientation(i, hd, new THREE.Vector3(0, -1, 0)), low);
+          }
+        }
+        return q;
+      };
+      const solve = () => {
+        if (r.mode === 'fk') { applyFK(L, r); L.upper.updateMatrixWorld(true); hands[i] = orient(); return 0; }
+        let e = 0; const tgt = at.clone();
+        for (let n = 0; n < 3; n++) {
+          if (n) { if (!held && r.a[1] > 0.12) break; tgt.copy(at); if (held) tgt.sub(F.palmOffset(i).applyQuaternion(hands[i])); else tgt.y = Math.max(0.034, r.a[1] - 0.035); }
+          e = solveIK(L, tgt, r.pole, null, F.dims); hands[i] = orient();
+        }
+        return e;
+      };
+      solve();
+      // the shoulder blade follows the arm: 0.43 deg per degree at the shoulder joint, after the first 15 deg
+      const d = new THREE.Vector3(0, -1, 0).applyQuaternion(L.upper.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion()).invert());
+      const el = Math.acos(THREE.MathUtils.clamp(-d.y, -1, 1)) / D2R, up = 0.301 * Math.max(0, el - 15);
+      const back = THREE.MathUtils.clamp(-d.z, -0.3, 0.6) * 22; // drawn back when the elbow goes behind the body
+      this.scap[i].setFromEuler(new THREE.Euler(0, -L.side * back * D2R, L.side * up * D2R));
+      L.upper.position.copy(R.lay.sh[i]).sub(R.lay.sc[i]).applyQuaternion(this.scap[i]).add(R.lay.sc[i]);
+      L.upper.updateMatrixWorld(true);
+      err = Math.max(err, solve());
+    };
+    arm(R.lArm, k.la, 0); arm(R.rArm, k.ra, 1);
     R.root.updateMatrixWorld(true);
 
     if (this.barbell) {
@@ -490,51 +578,25 @@ export class Player {
     if (this.legSled) this.legSled.position.copy(bar);
     this.barPos.copy(bar);
 
-    // muscles bulge as their joint bends (biceps with elbow flexion, hamstrings/calves with knee flexion)
-    // and target muscles swell slightly while they work
-    const flexOf = (L: LimbNodes) => {
-      const a = new THREE.Vector3(0, -1, 0).applyQuaternion(L.upper.getWorldQuaternion(new THREE.Quaternion()));
-      const b = new THREE.Vector3(0, -1, 0).applyQuaternion(L.lower.getWorldQuaternion(new THREE.Quaternion()));
-      return THREE.MathUtils.clamp(a.angleTo(b) / (140 * D2R), 0, 1);
-    };
-    const flex = new Map<THREE.Object3D, number>();
-    for (const L of [R.lArm, R.rArm, R.lLeg, R.rLeg]) { const f = flexOf(L); flex.set(L.upper, f); flex.set(L.lower, f); }
-    const pump = work ? Math.sin(u * Math.PI) : 0;
-    this.pump = pump;
-    for (const { id, mesh } of R.muscles) {
-      const base = mesh.userData.base as THREE.Vector3 | undefined;
-      if (!base) continue;
-      const f = flex.get(mesh.parent!) ?? 0;
-      let g = 1;
-      if (id === 'biceps' || id === 'forearms') g += 0.24 * f;
-      else if (id === 'triceps') g -= 0.06 * f;
-      else if (id === 'hamstrings' || id === 'calves') g += 0.1 * f;
-      if (mesh.userData.role === 2) g += 0.05 * pump;
-      mesh.scale.set(base.x * g, base.y * (1 - (g - 1) * 0.25), base.z * g);
-    }
+    this.pump = work ? Math.sin(u * Math.PI) : 0;
+    F.setGlow(0.05 + 0.3 * this.pump); // target muscles brighten while they work
 
-    // pulse the target muscles while they work
-    const glow = work ? 0.05 + 0.15 * Math.sin(u * Math.PI) : 0.03;
-    for (const { mesh } of R.muscles) {
-      const role = mesh.userData.role as number;
-      const m = mesh.material as THREE.MeshPhysicalMaterial;
-      m.emissive.setHex(role === 2 ? COL.primary : role === 1 ? COL.secondary : 0);
-      m.emissiveIntensity = role ? glow * (role === 2 ? 0.9 : 0.5) : 0;
-    }
     // ponytail: a damped spring that trails the head's motion
-    if (R.ponytail) {
-      const p = R.ponytail.getWorldPosition(new THREE.Vector3());
-      const vel = p.clone().sub(this.ptPrev).divideScalar(Math.max(1e-3, this.lastDt));
-      this.ptPrev.copy(p);
-      const hq = R.neck.getWorldQuaternion(new THREE.Quaternion());
-      const rest = new THREE.Vector3(0, -0.55, -1).applyQuaternion(hq).add(new THREE.Vector3(0, -1.4, 0)).normalize();
-      const kk = Math.min(1, this.lastDt * 7);
-      this.ptDir.lerp(rest, kk).addScaledVector(vel, -0.05 * kk * 3).normalize();
-      // never swing into the head: keep it behind the neck plane
-      const back = new THREE.Vector3(0, 0, -1).applyQuaternion(hq);
-      if (this.ptDir.dot(back) < 0.05) this.ptDir.addScaledVector(back, 0.05 - this.ptDir.dot(back)).normalize();
-      setWorldQuat(R.ponytail, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), this.ptDir));
-    }
+    const hq = R.neck.getWorldQuaternion(new THREE.Quaternion());
+    const p = R.neck.localToWorld(new THREE.Vector3(0, 0.22, -0.08));
+    const vel = p.clone().sub(this.ptPrev).divideScalar(Math.max(1e-3, this.lastDt)).clampLength(0, 3);
+    this.ptPrev.copy(p);
+    const rest = new THREE.Vector3(0, -1, -0.12).applyQuaternion(hq).add(new THREE.Vector3(0, -0.6, 0)).normalize();
+    const kk = Math.min(1, this.lastDt * 7);
+    this.ptDir.lerp(rest, kk).addScaledVector(vel, -0.12 * kk).normalize();
+    const local = this.ptDir.clone().applyQuaternion(hq.clone().invert());
+    local.z = Math.min(local.z, -0.05); local.y = Math.min(local.y, -0.6); local.normalize(); // never swing into the neck
+    const tail = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, -0.12).normalize(), local);
+    // face up on the floor: the hair turns flat to one side instead of going under the head
+    const lying = THREE.MathUtils.smoothstep(-new THREE.Vector3(0, 0, -1).applyQuaternion(hq).y, 0.35, 0.75);
+    if (lying > 0) tail.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI * 0.58, 0)), lying);
+    F.update(R, this.scap, hands, foot, tail);
+    this.dumbbells.forEach((d, i) => { d.position.copy(F.palms[i]); d.quaternion.copy(F.palmQ[i]); });
     this.lastErr = err;
     return err;
   }
@@ -553,7 +615,20 @@ export class Player {
     }
     this.pose(this.t);
     if (this.mode === '2d' && this.ctx2d) this.draw2D();
-    else { this.controls.update(); this.renderer.render(this.scene, this.camera); }
+    else { this.controls.update(); this.light(); this.renderer.render(this.scene, this.camera); }
+    // keep it smooth on slower phones: drop resolution, then shadows' softness, if frames take too long
+    if (dt > 0.034) this.slow++; else if (this.slow > 0) this.slow -= 0.5;
+    if (this.slow > 45) {
+      this.slow = 0; const pr = this.renderer.getPixelRatio();
+      if (pr > 1) this.renderer.setPixelRatio(Math.max(1, pr - 0.35));
+      else if (this.key.shadow.mapSize.x > 512) { this.key.shadow.mapSize.set(512, 512); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
+    }
+  }
+  private light() {
+    const d = this.camera.position.clone().sub(this.controls.target), a = Math.atan2(d.x, d.z), c = Math.cos(a), n = Math.sin(a), t = this.controls.target;
+    this.key.position.set(t.x + 2.2 * c + 2.8 * n, 3.8, t.z + 2.8 * c - 2.2 * n); this.key.target.position.set(t.x, 0.6, t.z); this.key.target.updateMatrixWorld();
+    this.rim.position.set(-2.6 * c - 2.4 * n, 2.4, -2.4 * c + 2.6 * n);
+    this.scene.environmentRotation.set(0, a, 0);
   }
   segmentAt(t: number) {
     const tt = ((t % this.total) + this.total) % this.total; let acc = 0;

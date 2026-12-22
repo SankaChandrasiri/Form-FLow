@@ -49,6 +49,7 @@ export default function ProfileScreen() {
           <Btn title="Erase all" kind="danger" small onPress={() => Alert.alert('Erase everything?', 'Schedule, history and profile will be deleted.', [{ text: 'Cancel' }, { text: 'Erase', style: 'destructive', onPress: store.resetAll }])} />
         </Row>
       </Card>
+      <Sub style={{ fontSize: 11.5, marginBottom: 8 }}>3D anatomy: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Changed for this app: simplified, posed, reproportioned and recoloured.</Sub>
       <Sub style={{ fontSize: 11.5 }}>Suggestions are general guidance based on published training research, not medical advice. Check with a health professional before starting if you have a medical condition, injury or high blood pressure.</Sub>
     </ScrollView>
   );

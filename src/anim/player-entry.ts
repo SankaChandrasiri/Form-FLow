@@ -49,7 +49,6 @@ function syncButtons() {
   $('#spd').classList.toggle('on', player.speed !== 1);
   $('#learn').classList.toggle('on', player.stepMode);
   $('#mus').classList.toggle('on', player.showMuscles);
-  $('#clo').classList.toggle('on', player.showClothes);
 }
 
 playBtn.onclick = () => { player.playing = !player.playing; syncButtons(); };
@@ -70,7 +69,6 @@ function syncMode() {
   $('#md').classList.toggle('on', two);
   $('#sty').style.display = two ? '' : 'none';
   $('#sty').textContent = player.style2d === 'full' ? 'All red' : 'Targets';
-  $('#clo').style.display = two ? 'none' : '';
   if (two) $('#vw').textContent = 'View: ' + (player.view2d === 'side' ? 'Side' : 'Front');
   else $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
 }
@@ -83,7 +81,6 @@ $('#learn').onclick = () => {
 };
 $('#mus').onclick = () => { player.showMuscles = !player.showMuscles; player.paintMuscles(); legend(player.exerciseId); syncButtons(); };
 $('#sex').onclick = () => { player.setSex(player.sex === 'male' ? 'female' : 'male'); $('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female'; legend(player.exerciseId); };
-$('#clo').onclick = () => { player.showClothes = !player.showClothes; player.paintMuscles(); syncButtons(); };
 $('#pStart').onclick = () => { player.showPose('start'); syncButtons(); };
 $('#pEnd').onclick = () => { player.showPose('finish'); syncButtons(); };
 

@@ -13,3 +13,6 @@ KEYSTORE_BASE64.txt
 .env*
 npm-debug.*
 .DS_Store
+tools/figure/bp3d/
+tools/figure/*.pkl
+__pycache__/

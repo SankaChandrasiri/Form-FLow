@@ -40,7 +40,7 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewp
 <button id="play">❚❚</button><button id="next" style="display:none">Next ▸</button>
 <button id="spd">1×</button><button id="learn" title="Pause at each phase">Learn</button>
 <button id="pStart">Start</button><button id="pEnd">End</button>
-<button id="md">2D</button><button id="vw">View: 3D</button><button id="sty">All red</button><button id="sex">♂ Male</button><button id="mus">Muscles</button><button id="clo">Clothes</button>
+<button id="md">2D</button><button id="vw">View: 3D</button><button id="sty">All red</button><button id="sex">♂ Male</button><button id="mus">Muscles</button>
 </div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 

@@ -3,7 +3,7 @@
 // part's own frame. Every frame it is placed by projecting the 3D rig's bones, so all 3D motions
 // play in 2D too. Muscles: red-orange with shading, fibre lines and white tendons; targets glow.
 import * as THREE from 'three';
-import type { Rig, LimbNodes } from './anatomy';
+import type { Rig, LimbNodes } from './figure';
 
 export type View2D = 'side' | 'front';
 export type Style = 'full' | 'targets';
@@ -408,7 +408,15 @@ export function drawFigure(ctx: Ctx, R: Rig, view: View2D, f: Fit, stBase: Omit<
   const k = f.S / 100; // px per cm
   for (const p of ps) {
     const q = p.node.getWorldQuaternion(tmpQ);
-    const o = project(p.node.getWorldPosition(tmpP), view, f);
+    p.node.getWorldPosition(tmpP);
+    // the trunk art was drawn for a shorter back: slide and stretch it so waist, ribs and neck still meet
+    let long = 1; const along = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    if (p.node === R.root) { tmpP.addScaledVector(along, 0.057); long = 1.14; }
+    else if (p.node === R.spine) {
+      const chest = R.chest.getWorldPosition(new THREE.Vector3());
+      R.root.localToWorld(tmpP.set(0, 0.114, 0)); along.subVectors(chest, tmpP); long = along.length() / 0.24; along.normalize();
+    } else if (p.node === R.chest) long = 1.06;
+    const o = project(tmpP, view, f);
     const ax = (v: THREE.Vector3) => v.applyQuaternion(q);
     const Z = ax(new THREE.Vector3(0, 0, 1)), X = ax(new THREE.Vector3(1, 0, 0)), Y = ax(new THREE.Vector3(0, 1, 0));
     const zs = projDir(Z, view, 1), xs = projDir(X, view, 1);
@@ -416,7 +424,7 @@ export function drawFigure(ctx: Ctx, R: Rig, view: View2D, f: Fit, stBase: Omit<
     const uW = useSide ? Z : X.clone().multiplyScalar(p.side);
     // illustration-style bulk: widen each part (more in side view), leaner on the female figure
     const wk = (useSide ? p.w[0] : p.w[1]) * (stBase.female ? p.w[2] : 1);
-    const u = projDir(uW, view, k * wk), v = projDir(Y.clone().multiplyScalar(p.up), view, k);
+    const u = projDir(uW, view, k * wk), v = projDir((p.node === R.spine ? along : Y).clone().multiplyScalar(p.up * long), view, k);
     // limbs on the far side are drawn slightly darker for depth
     const far = p.depth < -0.06 ? 0.8 : 1;
     const st: St = { ...stBase, dim: far } as St;

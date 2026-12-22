@@ -33,6 +33,8 @@ export type Prop =
   | 'latMachine' | 'legPress' | 'wallLeft' | 'wallRight' | 'doorway' | 'wallFront';
 
 export interface Motion {
+  /** how the hands are held; worked out from the props when left out */
+  hand?: { kind: 'barX' | 'barZ' | 'free'; pron: number; curl: number };
   keys: Key[];
   props?: Prop[];
   /** bar position follows the upper back (back squat) */

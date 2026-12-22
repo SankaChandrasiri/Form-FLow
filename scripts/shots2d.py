@@ -11,7 +11,8 @@ with sync_playwright() as p:
     for spec in sys.argv[1:]:
         i, v, w, sx, *st = spec.split(':')
         pg.evaluate(f'FF.sex("{sx}")'); pg.evaluate(f'FF.load("{i}")')
-        pg.evaluate(f"FF.mode(\"2d\", {(\"null\" if v == \"auto\" else repr(v))}, \"{st[0] if st else \"full\"}\")"); pg.evaluate(f'FF.pose("{w}")')
+        vw = 'null' if v == 'auto' else repr(v); style = st[0] if st else 'full'
+        pg.evaluate(f'FF.mode("2d", {vw}, "{style}")'); pg.evaluate(f'FF.pose("{w}")')
         pg.screenshot(path=str(out / f'{i}_{v}_{w}_{sx}.png'))
     print('errors:', errs or 'none')
     b.close()

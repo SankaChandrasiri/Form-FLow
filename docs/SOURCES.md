@@ -20,4 +20,7 @@ The full research report is in `research-report.md`. Key sources used directly i
 - `verified: true`: barbell squat, deadlift, bench press, overhead press, bent-over row (NSCA-style technique summaries); downward dog (Yoga Journal); hamstring, quad, hip-flexor and cross-body shoulder stretches (Mayo Clinic).
 - `verified: false`: drafted from common coaching practice — have a coach review before public release.
 
-**Animations** are original keyframes on a procedural figure (no third-party animation files), so there are no licence limits on shipping them.
+**3D figure:** BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html, page updated 2025-02-27). Modified.
+**Before release:** the meshes came from a GitHub copy still labelled CC BY-SA 2.1 Japan. Download the publisher's own files, rebuild with `tools/figure`, and confirm the licence covers them. The credit line in Profile must stay.
+**Movement and proportions:** see `musculoskeletal-models.md`. Squat angles follow measured lifters (PMC8217455) and NASA's OpenSim squat study; shoulder-blade motion follows Braman et al. 2009; female proportions follow PMC3011859, CDC shoulder widths and PMC11365543.
+The keyframes themselves are original work.
