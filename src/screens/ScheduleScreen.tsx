@@ -5,7 +5,7 @@ import { byId } from '../data/exercises';
 import type { PlanItem } from '../logic/types';
 import { useStore } from '../store';
 import { C, DAYS, todayIdx } from '../theme';
-import { Btn, Card, H1, Row, Sub } from '../components/ui';
+import { Btn, Card, DayRow, Row, Sub, Top } from '../components/ui';
 import PlanEditor from '../components/PlanEditor';
 
 export default function ScheduleScreen() {
@@ -17,19 +17,9 @@ export default function ScheduleScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-        <H1>Schedule</H1>
-        <Sub>Your weekly plan. Enter your own weight, sets and reps; tap ✦ Suggest when adding for a recommendation.</Sub>
-        <Row style={{ marginVertical: 14, justifyContent: 'space-between' }}>
-          {DAYS.map((d, i) => {
-            const n = store.plan.filter(p => p.day === i).length;
-            return (
-              <Pressable key={d} onPress={() => setDay(i)} style={{ alignItems: 'center', paddingVertical: 8, width: 44, borderRadius: 12, backgroundColor: i === day ? C.accentDark : C.card2 }}>
-                <Text style={{ color: i === day ? '#fff' : C.sub, fontWeight: '800', fontSize: 13 }}>{d}</Text>
-                <Text style={{ color: i === day ? '#cfeee6' : C.faint, fontSize: 11 }}>{n || '–'}</Text>
-              </Pressable>
-            );
-          })}
-        </Row>
+        <Top title="Schedule" sub="Enter your own weight, sets and reps, or tap Suggest when adding.">
+          <DayRow labels={DAYS} counts={DAYS.map((_, i) => store.plan.filter(p => p.day === i).length)} day={day} onPick={setDay} />
+        </Top>
         {items.length === 0 && <Card><Sub>No exercises on {DAYS[day]} yet.</Sub></Card>}
         {items.map(it => {
           const ex = byId(it.exerciseId)!;

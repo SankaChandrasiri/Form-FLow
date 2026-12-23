@@ -7,6 +7,32 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: V
 );
 
 export const H1 = ({ children }: { children: React.ReactNode }) => <Text style={s.h1}>{children}</Text>;
+/** the top of a screen: a colour field that reaches the screen's edges */
+export const Top = ({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) => (
+  <View style={s.top}>
+    <Text style={[s.h1, { color: C.onHead }]}>{title}</Text>
+    {sub ? <Text style={[s.sub, { color: C.headSub }]}>{sub}</Text> : null}
+    {children}
+  </View>
+);
+
+/** Mon to Sun in one row; the small line shows how many exercises are planned */
+export const DayRow = ({ labels, counts, day, onPick }: { labels: string[]; counts: number[]; day: number; onPick(i: number): void }) => {
+  const field = C.head !== C.bg; // on a coloured header the chosen day turns white
+  return (
+    <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
+      {labels.map((d, i) => {
+        const on = i === day; const ink = on ? (field ? C.head : C.onSel) : C.headSub;
+        return (
+          <Pressable key={d} onPress={() => onPick(i)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: on ? (field ? C.onHead : C.sel) : field ? '#ffffff1f' : C.card2 }}>
+            <Text style={{ color: ink, fontWeight: '700', fontSize: 13 }}>{d}</Text>
+            <Text style={{ color: ink, fontSize: 11.5 }}>{counts[i] || '–'}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
 export const H2 = ({ children }: { children: React.ReactNode }) => <Text style={s.h2}>{children}</Text>;
 export const Sub = ({ children, style }: { children: React.ReactNode; style?: object }) => <Text style={[s.sub, style]}>{children}</Text>;
 
@@ -21,8 +47,8 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled }: { tit
 
 export function Chip({ label, on, onPress, color }: { label: string; on?: boolean; onPress?(): void; color?: string }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.accentDark, borderColor: C.accent }, color ? { borderColor: color } : null]}>
-      <Text style={[s.chipText, on && { color: '#fff' }]}>{label}</Text>
+    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.sel, borderColor: C.sel }, color ? { borderColor: color } : null]}>
+      <Text style={[s.chipText, on && { color: C.onSel }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -54,14 +80,15 @@ export const Row = ({ children, style }: { children: React.ReactNode; style?: Vi
 
 export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.line, marginBottom: 12 },
-  h1: { color: C.text, fontSize: 26, fontWeight: '800', marginBottom: 4 },
+  top: { backgroundColor: C.head, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, marginBottom: C.head === C.bg ? 0 : 16 },
+  h1: { color: C.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.6, marginBottom: 2 },
   h2: { color: C.text, fontSize: 17, fontWeight: '700', marginBottom: 6 },
   sub: { color: C.sub, fontSize: 13.5, lineHeight: 19 },
   btn: { backgroundColor: C.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
   btnGhost: { backgroundColor: C.card2, borderWidth: 1, borderColor: C.line },
   btnDanger: { backgroundColor: C.red },
   btnSmall: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10 },
-  btnText: { color: '#06221c', fontWeight: '800', fontSize: 15 },
+  btnText: { color: C.onAccent, fontWeight: '800', fontSize: 15 },
   chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2 },
   chipText: { color: C.sub, fontSize: 13, fontWeight: '600' },
   field: { flex: 1, minWidth: 140 },

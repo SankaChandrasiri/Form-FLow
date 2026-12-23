@@ -2,9 +2,10 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
+import { C } from '../theme';
 import { MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 
-const BODY = '#cdd2da', IDLE = '#b9c0ca', RED = '#f03a22', ORANGE = '#ff9b2f', LINE = '#ffffff';
+const BODY = C.body, IDLE = C.idle, RED = C.prime, ORANGE = C.help, LINE = C.tile;
 
 type Shape =
   | { k: 'e'; cx: number; cy: number; rx: number; ry: number; r?: number }
@@ -50,7 +51,7 @@ function Body() {
   const limb = (d: string, w: number) => <Path d={d} stroke={BODY} strokeWidth={w} strokeLinecap="round" fill="none" />;
   return (
     <G>
-      <Ellipse cx={60} cy={17} rx={10.5} ry={13} fill="#c3c8cf" />
+      <Ellipse cx={60} cy={17} rx={10.5} ry={13} fill={BODY} />
       <Rect x={54.5} y={27} width={11} height={10} rx={3} fill={BODY} />
       <Path d="M33,40 Q60,31 87,40 L85,70 Q81,92 79,104 L83,118 L37,118 L41,104 Q39,92 35,70 Z" fill={BODY} />
       {limb('M30,44 L24,90', 12)}{limb('M90,44 L96,90', 12)}
@@ -58,7 +59,7 @@ function Body() {
       <Ellipse cx={18.5} cy={136} rx={4.5} ry={7} fill={BODY} /><Ellipse cx={101.5} cy={136} rx={4.5} ry={7} fill={BODY} />
       {limb('M48,120 L47,170', 17)}{limb('M72,120 L73,170', 17)}
       {limb('M47,174 L47,220', 12)}{limb('M73,174 L73,220', 12)}
-      <Ellipse cx={46} cy={226} rx={7} ry={4} fill="#2147b5" /><Ellipse cx={74} cy={226} rx={7} ry={4} fill="#2147b5" />
+      <Ellipse cx={46} cy={226} rx={7} ry={4} fill={C.shoe} /><Ellipse cx={74} cy={226} rx={7} ry={4} fill={C.shoe} />
     </G>
   );
 }
@@ -99,8 +100,8 @@ export default function MuscleMap({ primary, secondary, height = 210, legend = t
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        <View style={{ alignItems: 'center' }}><Figure parts={FRONT} prim={prim} sec={sec} height={height} /><Text style={{ color: '#7b879a', fontSize: 11, fontWeight: '700' }}>FRONT</Text></View>
-        <View style={{ alignItems: 'center' }}><Figure parts={BACK} prim={prim} sec={sec} height={height} /><Text style={{ color: '#7b879a', fontSize: 11, fontWeight: '700' }}>BACK</Text></View>
+        <View style={{ alignItems: 'center' }}><Figure parts={FRONT} prim={prim} sec={sec} height={height} /><Text style={{ color: C.faint, fontSize: 11, fontWeight: '700' }}>FRONT</Text></View>
+        <View style={{ alignItems: 'center' }}><Figure parts={BACK} prim={prim} sec={sec} height={height} /><Text style={{ color: C.faint, fontSize: 11, fontWeight: '700' }}>BACK</Text></View>
       </View>
       {legend && (
         <View style={{ flex: 1, gap: 7 }}>
@@ -115,6 +116,6 @@ export default function MuscleMap({ primary, secondary, height = 210, legend = t
 const Dot = ({ c, t }: { c: string; t: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c }} />
-    <Text style={{ color: '#e8edf4', fontSize: 14, flexShrink: 1 }}>{t}</Text>
+    <Text style={{ color: C.text, fontSize: 14, flexShrink: 1 }}>{t}</Text>
   </View>
 );

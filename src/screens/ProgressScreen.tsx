@@ -5,7 +5,7 @@ import { byId, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 import { e1rm, weeklySetsByMuscle } from '../logic/suggest';
 import { useStore } from '../store';
 import { C, isoDate } from '../theme';
-import { Card, H1, H2, Row, Sub } from '../components/ui';
+import { Card, H2, Row, Sub, Top } from '../components/ui';
 
 export default function ProgressScreen() {
   const { logs } = useStore();
@@ -21,8 +21,7 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-      <H1>Progress</H1>
-      <Sub style={{ marginBottom: 12 }}>{sessions} training day{sessions === 1 ? '' : 's'} logged · {logs.length} exercise entries</Sub>
+      <Top title="Progress" sub={`${sessions} training day${sessions === 1 ? '' : 's'} logged · ${logs.length} exercise entries`} />
       <Card>
         <H2>Sets per muscle · last 7 days</H2>
         <Sub style={{ marginBottom: 10 }}>About 10+ hard sets per muscle per week supports muscle growth (ACSM 2026). Helper muscles count as half a set.</Sub>
@@ -33,7 +32,7 @@ export default function ProgressScreen() {
             <View key={m} style={{ marginBottom: 8 }}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={{ color: C.text, fontSize: 13 }}>{MUSCLE_NAMES[m]}</Text><Text style={{ color: v >= 10 ? C.accent : C.sub, fontSize: 13, fontWeight: '700' }}>{+v.toFixed(1)}</Text></Row>
               <View style={{ height: 8, backgroundColor: C.card2, borderRadius: 4, marginTop: 3 }}>
-                <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: v >= 10 ? C.accent : C.blue }} />
+                <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: v >= 10 ? C.accent : C.low }} />
                 <View style={{ position: 'absolute', left: '50%', top: -2, width: 2, height: 12, backgroundColor: C.faint }} />
               </View>
             </View>
@@ -48,7 +47,7 @@ export default function ProgressScreen() {
             <Row style={{ justifyContent: 'space-between' }}><H2>{ex.name}</H2><Text style={{ color: C.accent, fontWeight: '800' }}>{Math.round(s[s.length - 1].v)} kg</Text></Row>
             <Sub>Estimated 1-rep max per session</Sub>
             <Row style={{ alignItems: 'flex-end', height: 70, marginTop: 8, gap: 4 }}>
-              {s.map((p, i) => <View key={i} style={{ flex: 1, height: 12 + 56 * (max === min ? 1 : (p.v - min) / (max - min)), backgroundColor: i === s.length - 1 ? C.accent : C.accentDark, borderRadius: 4 }} />)}
+              {s.map((p, i) => <View key={i} style={{ flex: 1, height: 12 + 56 * (max === min ? 1 : (p.v - min) / (max - min)), backgroundColor: i === s.length - 1 ? C.accent : C.low, borderRadius: 4 }} />)}
             </Row>
           </Card>
         );

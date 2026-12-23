@@ -4,7 +4,7 @@ import type { Level, Profile } from '../logic/types';
 import { exportText, notify } from '../notify';
 import { useStore } from '../store';
 import { C } from '../theme';
-import { Btn, Card, Chip, H1, H2, NumField, Row, Sub } from '../components/ui';
+import { Btn, Card, Chip, H2, NumField, Row, Sub, Top } from '../components/ui';
 
 const WHERE = {
   device: 'Stays on this phone.',
@@ -46,7 +46,7 @@ export default function ProfileScreen() {
   const exportData = () => exportText('formflow-data.json', JSON.stringify({ profile: store.profile, plan: store.plan, logs: store.logs }, null, 1));
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-      <H1>Profile</H1>
+      <Top title="Profile" />
       <ProfileForm initial={store.profile} cta="Save profile" onSave={p => { store.setProfile(p); notify('Saved'); }} />
       <Card style={{ marginTop: 16 }}>
         <H2>Your data</H2>

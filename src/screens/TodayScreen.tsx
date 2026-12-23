@@ -8,9 +8,9 @@ import type { ExerciseLog, PlanItem, SetLog, Suggestion } from '../logic/types';
 import { notify } from '../notify';
 import { useStore } from '../store';
 import { C, DAYS, isoDate, todayIdx, uid } from '../theme';
-import { Btn, Card, H1, H2, NumField, Row, Sub } from '../components/ui';
+import { Btn, Card, DayRow, H2, NumField, Row, Sub, Top } from '../components/ui';
 
-const ACTION_COLOR: Record<Suggestion['action'], string> = { start: C.blue, increase: C.accent, hold: C.sub, decrease: C.amber, deload: C.amber, harder: C.accent };
+const ACTION_COLOR: Record<Suggestion['action'], string> = { start: C.accent, increase: C.accent, hold: C.sub, decrease: C.amber, deload: C.amber, harder: C.accent };
 const ACTION_LABEL: Record<Suggestion['action'], string> = { start: 'START', increase: '▲ PROGRESS', hold: '● REPEAT', decrease: '▼ LIGHTER', deload: '▼ DELOAD', harder: '★ LEVEL UP' };
 
 export default function TodayScreen({ openExercise, goSchedule }: { openExercise(id: string): void; goSchedule(): void }) {
@@ -51,14 +51,9 @@ export default function TodayScreen({ openExercise, goSchedule }: { openExercise
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-      <H1>{day === todayIdx() ? 'Today' : DAYS[day]}</H1>
-      <Row style={{ marginBottom: 14, flexWrap: 'wrap' }}>
-        {DAYS.map((d, i) => (
-          <Pressable key={d} onPress={() => setDay(i)} style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: i === day ? C.accentDark : C.card2 }}>
-            <Text style={{ color: i === day ? '#fff' : C.sub, fontWeight: '700', fontSize: 13 }}>{d}{store.plan.some(p => p.day === i) ? ' •' : ''}</Text>
-          </Pressable>
-        ))}
-      </Row>
+      <Top title={day === todayIdx() ? 'Today' : DAYS[day]} sub={items.length ? `${items.length} exercise${items.length > 1 ? 's' : ''} planned` : 'Rest day'}>
+        <DayRow labels={DAYS} counts={DAYS.map((_, i) => store.plan.filter(p => p.day === i).length)} day={day} onPick={setDay} />
+      </Top>
 
       {items.length === 0 && (
         <Card>
@@ -97,12 +92,12 @@ export default function TodayScreen({ openExercise, goSchedule }: { openExercise
             ) : (
               <View style={{ marginTop: 10, gap: 8 }}>
                 {sess.map((st, i) => (
-                  <View key={i} style={{ padding: 10, borderRadius: 12, borderWidth: 1, borderColor: st.done ? C.accent : C.line, backgroundColor: st.done ? '#173029' : 'transparent' }}>
+                  <View key={i} style={{ padding: 10, borderRadius: 12, borderWidth: 1, borderColor: st.done ? C.good : C.line, backgroundColor: st.done ? C.goodBg : 'transparent' }}>
                     <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                       <Text style={{ color: C.text, fontWeight: '800' }}>Set {i + 1}</Text>
                       <Pressable onPress={() => { updSet(it.id, i, { done: !st.done }); Haptics.selectionAsync().catch(() => {}); }}
-                        style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: st.done ? C.accent : C.card2 }}>
-                        <Text style={{ color: st.done ? '#06221c' : C.text, fontWeight: '800' }}>{st.done ? '✓ Done' : 'Mark done'}</Text>
+                        style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: st.done ? C.good : C.card2 }}>
+                        <Text style={{ color: st.done ? C.bg : C.text, fontWeight: '800' }}>{st.done ? '✓ Done' : 'Mark done'}</Text>
                       </Pressable>
                     </Row>
                     <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>

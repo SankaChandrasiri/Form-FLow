@@ -15,14 +15,14 @@ export function NoticeHost() {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={() => setN(null)}>
       <View style={{ flex: 1, backgroundColor: '#000a', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <View accessibilityRole="alert" style={{ width: '100%', maxWidth: 360, backgroundColor: C.card2, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: C.line }}>
+        <View accessibilityRole="alert" style={{ width: '100%', maxWidth: 360, backgroundColor: C.card, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: C.line }}>
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>{n.title}</Text>
           {n.message ? <Text style={{ color: C.sub, fontSize: 15, lineHeight: 21, marginTop: 8 }}>{n.message}</Text> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 18, gap: 10 }}>
             {n.buttons.map(b => (
               <Pressable key={b.text} accessibilityRole="button" onPress={() => { setN(null); b.onPress?.(); }}
-                style={{ minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: b.danger ? C.red : n.buttons.length === 1 ? C.accentDark : C.line }}>
-                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{b.text}</Text>
+                style={{ minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: b.danger ? C.red : n.buttons.length === 1 ? C.accent : C.card2 }}>
+                <Text style={{ color: b.danger || n.buttons.length === 1 ? C.onAccent : C.text, fontWeight: '700', fontSize: 15 }}>{b.text}</Text>
               </Pressable>
             ))}
           </View>

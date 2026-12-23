@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
 import { C } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
+import { Icon } from './src/components/Icons';
 import { NoticeHost } from './src/notify';
 import { storage } from './src/storage';
 import TodayScreen from './src/screens/TodayScreen';
@@ -15,12 +16,12 @@ import ProgressScreen from './src/screens/ProgressScreen';
 import ProfileScreen, { ProfileForm } from './src/screens/ProfileScreen';
 
 type Tab = 'today' | 'schedule' | 'library' | 'progress' | 'profile';
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'today', label: 'Today', icon: '◉' },
-  { key: 'schedule', label: 'Schedule', icon: '▦' },
-  { key: 'library', label: 'Exercises', icon: '◈' },
-  { key: 'progress', label: 'Progress', icon: '▲' },
-  { key: 'profile', label: 'Profile', icon: '●' },
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'schedule', label: 'Schedule' },
+  { key: 'library', label: 'Exercises' },
+  { key: 'progress', label: 'Progress' },
+  { key: 'profile', label: 'Profile' },
 ];
 
 function Main() {
@@ -62,7 +63,7 @@ function Main() {
   const open = (id: string) => setExercise(id);
   return (
     <View style={{ flex: 1 }}>
-      {store.saved ? null : <Text accessibilityRole="alert" style={{ backgroundColor: C.amber, color: '#16213a', fontWeight: '700', paddingVertical: 8, paddingHorizontal: 16 }}>Not saved yet. Keep this open; it keeps trying.</Text>}
+      {store.saved ? null : <Text accessibilityRole="alert" style={{ backgroundColor: C.amber, color: C.bg, fontWeight: '700', paddingVertical: 8, paddingHorizontal: 16 }}>Not saved yet. Keep this open; it keeps trying.</Text>}
       <View style={{ flex: 1 }}>
         {exercise ? <ExerciseScreen id={exercise} onBack={() => setExercise(null)} />
           : tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => setTab('schedule')} />
@@ -71,13 +72,13 @@ function Main() {
           : tab === 'progress' ? <ProgressScreen />
           : <ProfileScreen />}
       </View>
-      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#121924', paddingTop: 6, paddingBottom: 4 }}>
+      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.nav, paddingTop: 6, paddingBottom: 4 }}>
         {TABS.map(t => {
           const on = tab === t.key && !exercise;
           return (
             <Pressable key={t.key} onPress={() => { setExercise(null); setTab(t.key); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}>
-              <Text style={{ color: on ? C.accent : C.faint, fontSize: 18 }}>{t.icon}</Text>
-              <Text style={{ color: on ? C.accent : C.faint, fontSize: 11, fontWeight: '700' }}>{t.label}</Text>
+              <Icon name={t.key} color={on ? C.navOn : C.faint} />
+              <Text style={{ color: on ? C.navOn : C.faint, fontSize: 11.5, fontWeight: '700', marginTop: 2 }}>{t.label}</Text>
             </Pressable>
           );
         })}
@@ -90,9 +91,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
-          <StatusBar style="light" />
-          <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}><Main /></View>
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.head }} edges={['top']}>
+          <StatusBar style={C.bar} />
+          <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: C.bg }}><Main /></View>
           <NoticeHost />
         </SafeAreaView>
       </StoreProvider>

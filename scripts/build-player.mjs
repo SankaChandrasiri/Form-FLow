@@ -17,20 +17,23 @@ const js = res.outputFiles[0].text;
 const css = `
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body.clean #bar,body.clean #top{display:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#f1f4f8;font-family:-apple-system,system-ui,Roboto,sans-serif;color:#16213a}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f5;font-family:-apple-system,system-ui,Roboto,sans-serif;color:#16213a}
 #c,#c2{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #top{position:fixed;top:0;left:0;right:0;padding:10px 12px;pointer-events:none}
-#phase{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5a6b85;font-weight:700}
-#cue{display:inline-block;font-size:15px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1f4fbf;border-radius:14px;padding:6px 12px;box-shadow:0 2px 8px #1f4fbf40;max-width:100%}
-#cue.work{background:#e8432e;box-shadow:0 2px 8px #e8432e40}
+#phase{font-size:11px;color:#5b5d66;font-weight:700}
+#cue{display:inline-block;font-size:15px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1a1b1e;border-radius:12px;padding:6px 12px;max-width:100%}
+#cue.work{background:#c93a12}
 #legend{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px}
 .chip{font-size:11px;padding:2px 8px;border-radius:10px;background:#fff;border:1px solid #d5dbe4;color:#2a3650;display:flex;align-items:center;gap:4px}
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .chip.p i{background:#e8432e}.chip.s i{background:#f39a3a}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:6px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;background:linear-gradient(#f1f4f800,#f1f4f8f2 40%)}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:6px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;background:linear-gradient(#f4f4f500,#f4f4f5f2 40%)}
 button{font:inherit;font-size:12px;font-weight:650;color:#23314d;background:#fff;border:1px solid #d3dae4;border-radius:14px;padding:5px 9px;min-width:30px;box-shadow:0 1px 2px #0000000d}
-button.on{background:#1f4fbf;border-color:#1f4fbf;color:#fff}
+button.on{background:#1a1b1e;border-color:#1a1b1e;color:#fff}
 #play{min-width:44px}#next{background:#e8432e;border-color:#e8432e;color:#fff}
+.dark,.dark #bar{background:#151515}.dark #phase{color:#b1afab}.dark #cue{background:#f3f2f0;color:#151515}.dark #cue.work{background:#ff6b3a;color:#1c0a03}
+.dark button{background:#2c2c2e;border-color:#3a3a3d;color:#f3f2f0}.dark button.on{background:#f3f2f0;border-color:#f3f2f0;color:#151515}
+.blue,.blue #bar{background:#fff}.blue #cue,.blue button.on{background:#1f4fbf;border-color:#1f4fbf}.blue #cue.work{background:#c93a12}
 .sep{width:1px;background:#d3dae4;margin:0 2px}
 `;
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FormFlow 3D</title><style>${css}</style></head><body>

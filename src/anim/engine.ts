@@ -232,7 +232,7 @@ export class Player {
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.setClearColor(0xf5f5f6);
+    this.renderer.setClearColor(0xf4f4f5);
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
     this.controls = new OrbitControls(this.camera, canvas);
@@ -241,7 +241,7 @@ export class Player {
     this.controls.maxPolarAngle = Math.PI * 0.53;
 
     const s = this.scene;
-    s.fog = new THREE.Fog(0xf5f5f6, 6, 14);
+    s.fog = new THREE.Fog(0xf4f4f5, 6, 14);
     // white photo studio: soft room light plus a key and a rim light that follow the camera
     const pm = new THREE.PMREMGenerator(this.renderer);
     s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.5; pm.dispose();
@@ -252,7 +252,7 @@ export class Player {
     key.shadow.bias = -0.0004; key.shadow.normalBias = 0.006;
     this.rim = new THREE.DirectionalLight(0xffffff, 1.1);
     s.add(key, this.rim);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.ShadowMaterial({ opacity: 0.15 }));
+    const floor = this.floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.ShadowMaterial({ opacity: 0.15 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     
     s.add(this.propsGroup);
@@ -327,6 +327,15 @@ export class Player {
     this.scene.remove(this.rig.figure.mesh);
     this.rig = buildRig(this.scene, sex);
     if (this.exerciseId) { const t = this.t, v = this.camera.position.clone(), tg = this.controls.target.clone(); this.load(this.exerciseId); this.t = t; this.camera.position.copy(v); this.controls.target.copy(tg); }
+  }
+
+  floor!: THREE.Mesh;
+  /** backdrop to match the app's theme */
+  setStage(k: 'dark' | 'blue') {
+    const c = k === 'dark' ? 0x151515 : 0xffffff;
+    this.renderer.setClearColor(c); (this.scene.fog as THREE.Fog).color.set(c);
+    (this.floor.material as THREE.ShadowMaterial).opacity = k === 'dark' ? 0.55 : 0.13;
+    if (k === 'dark') { this.scene.environmentIntensity = 0.38; this.key.intensity = 1.2; this.rim.intensity = 1.6; }
   }
 
   load(id: string) {
