@@ -1,0 +1,25 @@
+INVITATION (WhatsApp or email)
+Hi! I made an exercise app called FormFlow. Google needs 12 people to test it for 14 days before I can publish it. Could you help?
+1. Send me the Gmail address you use on your Android phone.
+2. When I send the link, open it on that phone, press "Become a tester", then install the app from Google Play.
+3. Please stay in the test for the full 14 days and open the app a few times. Leaving early restarts your 14 days.
+It costs nothing, has no ads, and your data stays on your phone. Thank you!
+
+SMALL TASKS (send one every two or three days)
+Day 1: Open the app, fill in your profile and add two exercises to your schedule.
+Day 3: Open a 3D demo, turn the figure and try Learn mode.
+Day 5: Start a workout, tick your sets and use the rest timer.
+Day 8: Do a second workout. Were last time's numbers right?
+Day 11: Look at Progress. Is anything hard to understand?
+Day 13: Answer the feedback questions.
+
+FEEDBACK QUESTIONS (make them a Google Form)
+1. Which phone and Android version do you use?
+2. Did the 3D figure move smoothly? (Smooth / Sometimes slow / Slow)
+3. Was anything confusing? Where?
+4. Did the app close by itself or show an error? What were you doing?
+5. Were the weight suggestions sensible for you?
+6. What one thing should I improve?
+
+FEEDBACK LOG (keep this; Google asks what you learned and changed)
+Date | Tester | What they said | What I changed | Version

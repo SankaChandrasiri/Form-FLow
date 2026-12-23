@@ -12,6 +12,12 @@ const WHERE = {
   browser: 'Saved in this browser only.',
 };
 
+const PRIVACY = {
+  device: 'Your name, age, body weight, schedule and workouts are stored on this phone. The developer never receives them. If your phone backs up apps, your own backup may include them.',
+  account: 'Your name, age, body weight, schedule and workouts are saved in your private space on claude.ai. The developer does not receive them.',
+  browser: 'Your name, age, body weight, schedule and workouts stay in this browser. The developer never receives them.',
+};
+
 export function ProfileForm({ initial, onSave, cta }: { initial: Profile; onSave(p: Profile): void; cta: string }) {
   const [p, setP] = useState(initial);
   return (
@@ -23,7 +29,7 @@ export function ProfileForm({ initial, onSave, cta }: { initial: Profile; onSave
           style={{ backgroundColor: C.card2, color: C.text, borderRadius: 10, padding: 10, fontSize: 16, borderWidth: 1, borderColor: C.line, marginBottom: 10 }} />
         <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <NumField label="Body weight" unit="kg" value={p.bodyweightKg} onChange={v => setP({ ...p, bodyweightKg: v ?? 0 })} min={25} max={300} decimals={1} />
-          <NumField label="Age" value={p.age ?? undefined} onChange={v => setP({ ...p, age: v ?? null })} min={10} max={110} />
+          <NumField label="Age" value={p.age ?? undefined} onChange={v => setP({ ...p, age: v ?? null })} min={13} max={110} />
         </Row>
         <Text style={{ color: C.sub, fontSize: 12, fontWeight: '600', marginTop: 12, marginBottom: 6 }}>TRAINING EXPERIENCE</Text>
         <Row style={{ flexWrap: 'wrap' }}>
@@ -56,8 +62,15 @@ export default function ProfileScreen() {
           <Btn title="Erase all" kind="danger" small onPress={() => notify('Erase everything?', 'Schedule, history and profile will be deleted.', [{ text: 'Cancel' }, { text: 'Erase', danger: true, onPress: store.resetAll }])} />
         </Row>
       </Card>
+      <Card>
+        <H2>Privacy</H2>
+        <Sub>{PRIVACY[store.where]} FormFlow has no ads and no tracking, and never sells or shares your data. Erase all, above, deletes everything you entered.</Sub>
+      </Card>
+      <Card>
+        <H2>Health notice</H2>
+        <Sub>FormFlow is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its suggestions are general guidance based on published training research. Ask a doctor or other health professional for medical advice, and before you start if you have a medical condition, an injury or high blood pressure. Stop if you feel pain, dizziness or chest discomfort.</Sub>
+      </Card>
       <Sub style={{ fontSize: 11.5, marginBottom: 8 }}>3D anatomy: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Changed for this app: simplified, posed, reproportioned and recoloured.</Sub>
-      <Sub style={{ fontSize: 11.5 }}>Suggestions are general guidance based on published training research, not medical advice. Check with a health professional before starting if you have a medical condition, injury or high blood pressure.</Sub>
     </ScrollView>
   );
 }

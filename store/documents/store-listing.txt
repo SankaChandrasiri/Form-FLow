@@ -1,0 +1,62 @@
+APP NAME (up to 30 characters)
+FormFlow: 3D Workout Planner
+
+SHORT DESCRIPTION (up to 80 characters)
+Plan workouts, log sets and learn each exercise on a 3D muscle figure.
+
+FULL DESCRIPTION (up to 4000 characters)
+FormFlow helps you plan your training, log each set and see how every exercise should look, on a 3D muscle figure you can turn with your finger.
+
+FormFlow is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Ask a doctor or other health professional for medical advice, and before you start training if you have a medical condition or an injury.
+
+LEARN EACH EXERCISE IN 3D
+• 31 exercises: gym, calisthenics, yoga and stretching
+• Turn, zoom, slow down, or pause at each phase of the movement
+• The working muscles light up, on a male or female figure
+• Front and back muscle charts for every exercise
+• Short steps and common mistakes
+
+PLAN YOUR WEEK
+• Add exercises to any day with your own weight, sets, repetitions and effort
+• See the whole week at a glance, with a picture of each exercise
+
+LOG WITHOUT FUSS
+• One exercise at a time, with one button per set
+• Your numbers from last time beside every set
+• A rest timer that starts by itself
+• Your unfinished workout is kept if you close the app
+
+SENSIBLE SUGGESTIONS
+• Weight and intensity suggestions based on what you log, each with a short reason
+• A warning when a weight looks unusually heavy
+• Your own numbers always come first
+
+SEE YOUR PROGRESS
+• Weekly sets for each muscle
+• Estimated one-rep max for your lifts
+• A note when you reach a new best
+
+PRIVATE
+• No account, no ads and no tracking
+• Your data stays on your phone
+• Export or erase everything at any time
+
+3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Modified.
+
+CATEGORY: Health & Fitness
+TAGS: choose from the list Google offers, for example Workout, Fitness, Exercise planner
+CONTACT EMAIL: [SUPPORT EMAIL]
+PRIVACY POLICY: [YOUR PRIVACY POLICY LINK]
+
+PICTURE DESCRIPTIONS (alt text, up to 140 characters)
+Icon: Blue letter F with an orange wave as its middle bar
+Feature graphic: FormFlow logo beside a 3D muscle figure doing a barbell squat, with the thighs in orange
+1-demo: 3D muscle figure at the bottom of a barbell squat with the working muscles in orange
+2-set: Workout screen with set 1 ticked, set 2 open and the rest timer at 2:30
+3-muscles: Front and back muscle charts for the squat, with main and helping muscles listed
+4-today: Today screen with three planned exercises and a Start workout button
+5-week: Weekly schedule with a picture of each planned exercise
+6-progress: Bars showing the weekly sets for each muscle
+
+RELEASE NOTES (first version)
+First version: 31 exercises in 3D, a weekly planner, set logging with a rest timer, and progress charts.

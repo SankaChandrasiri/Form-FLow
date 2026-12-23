@@ -22,4 +22,5 @@ s = cairo.ImageSurface(cairo.FORMAT_RGB24, 1024, 1024); c = cairo.Context(s); c.
 draw(A / 'splash-icon.png', 1024, .5, bg=None)
 draw(A / 'favicon.png', 96, .74)
 draw(R / 'store/google-play-icon-512.png', 512, .62)
+from PIL import Image; f = R / 'store/google-play-icon-512.png'; Image.open(f).convert('RGBA').save(f)  # Google asks for 32-bit PNG
 print('icons written')
