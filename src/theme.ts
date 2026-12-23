@@ -28,7 +28,7 @@ const cobalt: Theme = {
   stage: 'blue', bar: 'light',
 };
 const THEMES: Record<string, Theme> = { anatomy, night, cobalt };
-export const C: Theme = THEMES[(globalThis as any).__THEME__] ?? anatomy;
+export const C: Theme = THEMES[(globalThis as any).__THEME__] ?? cobalt;
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const todayIdx = () => (new Date().getDay() + 6) % 7;
 export const isoDate = (d = new Date()) => {

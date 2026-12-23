@@ -13,6 +13,12 @@ jobs:
   key:
     runs-on: ubuntu-24.04
     steps:
+      - name: Stop if the repository is public
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::This repository is public, so anyone signed in to GitHub could download your key. Make it private first (Settings, General, Danger Zone, Change visibility), then run this again."
+          exit 1
+
       - name: Set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:

@@ -18,12 +18,12 @@ export default function Player3D({ exerciseId, height = 440 }: { exerciseId: str
     if (exerciseId !== first.current) ref.current?.postMessage(JSON.stringify({ type: 'load', id: exerciseId }));
   }, [exerciseId]);
   return (
-    <View style={{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg, borderWidth: 1, borderColor: C.line }}>
+    <View style={{ height, overflow: 'hidden', backgroundColor: C.bg }}>
       <WebView
         ref={ref}
         originWhitelist={['*']}
         source={{ html }}
-        injectedJavaScriptBeforeContentLoaded={`window.__EXERCISE__=${JSON.stringify(first.current)};window.__EMBED__=true;window.__SEX__=${JSON.stringify(firstSex.current)};true;`}
+        injectedJavaScriptBeforeContentLoaded={`window.__EXERCISE__=${JSON.stringify(first.current)};window.__EMBED__=true;window.__SEX__=${JSON.stringify(firstSex.current)};window.__STAGE__=${JSON.stringify(C.stage)};true;`}
         style={{ backgroundColor: C.bg }}
         scrollEnabled={false}
         bounces={false}

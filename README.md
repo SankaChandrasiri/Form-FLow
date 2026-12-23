@@ -97,3 +97,5 @@ python3 scripts/check_player.py   # headless IK reach audit + key-pose screensho
 ## Web page version
 
 `npm run build:player && npx expo export --platform web --output-dir .tmp/web && python3 scripts/web_artifact.py` makes `.tmp/artifact/`, the files behind the private claude.ai page. `scripts/artifact_test.py` clicks through it. On that page data is saved to each viewer's private space (`src/storage.web.ts`); in the phone app it stays on the phone (`src/storage.ts`).
+
+Still pictures (muscle charts and exercise poses in `assets/figures/`) are drawn from the 3D figure by `python3 scripts/figure_images.py`; run it after changing the figure, a pose or an exercise's muscles.
