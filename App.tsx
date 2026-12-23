@@ -3,9 +3,10 @@ import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
-import { Enter, useReduceMotion } from './src/motion';
+import { Enter, Pop, useReduceMotion } from './src/motion';
 import { C, isoDate, todayIdx } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
+import { Logo } from './src/components/Logo';
 import { Icon } from './src/components/Icons';
 import { NoticeHost, notify } from './src/notify';
 import { storage } from './src/storage';
@@ -60,6 +61,7 @@ function Main() {
   if (!store.onboarded) {
     return (
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 30 }}>
+        <Pop from={0.7} style={{ alignSelf: 'flex-start', marginBottom: 12, marginLeft: -6 }}><Logo size={84} /></Pop>
         <H1>Welcome to FormFlow</H1>
         <Sub style={{ marginBottom: 16 }}>Plan gym, calisthenics, yoga and stretching sessions, learn each move from a 3D animation, and get weight and intensity suggestions that adapt to what you log.</Sub>
         <ProfileForm initial={store.profile} cta="Get started" onSave={store.finishOnboarding} />

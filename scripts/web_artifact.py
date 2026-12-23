@@ -29,7 +29,7 @@ body{overflow:hidden}
 :focus-visible{outline:2px solid #ea4a1f;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head>
-<body><div id="root"><p id="boot">Loading FormFlow…</p></div>
+<body><div id="root"><div id="boot"><svg width="92" height="107" viewBox="190 100 720 840" fill="none" stroke-linecap="round" role="img" aria-label="FormFlow"><path d="M330,850 L330,430 C330,285 415,200 560,200 L790,200" stroke="#1f4fbf" stroke-width="140"/><path d="M512,560 C572,502 624,502 668,540 C712,578 764,578 824,520" stroke="#ea4a1f" stroke-width="116"/></svg></div></div>
 <script src="app.js"></script></body></html>
 ''')
 fs = [f for f in out.rglob('*') if f.is_file()]; print(len(fs), 'files', sum(f.stat().st_size for f in fs) // 1024, 'KB')
