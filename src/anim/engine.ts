@@ -10,7 +10,7 @@ const D2R = Math.PI / 180;
 
 import { buildRig, type HandSpec, type LimbNodes, type Rig, type Sex } from './figure';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { drawFigure, drawProps, project, type Fit, type Style, type View2D } from './flat';
+import { Ink, type Style, type View2D } from './ink';
 
 const COL = {
   floor: 0xf4f4f5, mat: 0xa9b6c6, metal: 0x9aa3ae, plate: 0x30343b, wood: 0x7a5a42, frame: 0x6b7480,
@@ -214,9 +214,9 @@ export class Player {
   sex: Sex = 'male';
   mode: '2d' | '3d' = '3d';
   view2d: View2D = 'side';
-  style2d: Style = 'full';
-  ctx2d: CanvasRenderingContext2D | null = null;
-  fit2d: Fit = { S: 300, ox: 0, oy: 0 };
+  style2d: Style = 'targets';
+  ink = new Ink();
+  clear = false;
   barPos = new THREE.Vector3();
   pump = 0;
   lastDt = 1 / 60;
@@ -262,61 +262,16 @@ export class Player {
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    if (this.motion) this.view('default');
+    if (this.motion) { this.view('default'); this.computeFit(); }
   }
 
-  attach2D(c: HTMLCanvasElement) { this.ctx2d = c.getContext('2d'); }
-
-  /** scale and centre the 2D drawing so the whole movement (and its props) fits the canvas */
   computeFit() {
-    const c = this.ctx2d?.canvas; if (!c || !this.motion) return;
-    const unit: Fit = { S: 1, ox: 0, oy: 0 };
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    const add = (v: THREE.Vector3) => { const [x, y] = project(v, this.view2d, unit); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
-    const R = this.rig, saveT = this.t;
-    for (let t = 0; t < this.total; t += Math.max(0.1, this.total / 40)) {
-      this.pose(t);
-      for (const n of [R.root, R.neck, R.lArm.end, R.rArm.end, R.lLeg.end, R.rLeg.end, R.lArm.lower, R.rArm.lower, R.lLeg.lower, R.rLeg.lower])
-        add(n.getWorldPosition(new THREE.Vector3()));
-      add(R.neck.localToWorld(new THREE.Vector3(0, 0.33, 0)));
-      add(new THREE.Vector3(0, 0, 0));
-    }
-    const props = this.motion.props ?? [];
-    if (props.includes('barbell')) { add(this.barPos.clone().add(new THREE.Vector3(this.view2d === 'front' ? 0.85 : 0, 0.23, 0.23))); add(this.barPos.clone().add(new THREE.Vector3(this.view2d === 'front' ? -0.85 : 0, -0.23, -0.23))); }
-    if (props.includes('pullupBar')) add(new THREE.Vector3(0, 2.4, 0));
-    this.t = saveT; this.pose(saveT);
-    const W = c.width, H = c.height, top = H * 0.15, bottom = H * 0.17, side = W * 0.05;
-    const w = Math.max(0.6, x1 - x0) + 0.3, h = Math.max(1.0, y1 - y0) + 0.08;
-    const S = Math.min((W - 2 * side) / w, (H - top - bottom) / h);
-    this.fit2d = { S, ox: W / 2 - ((x0 + x1) / 2) * S, oy: top + (H - top - bottom) / 2 - ((y0 + y1) / 2) * S };
+    if (this.motion) this.ink.fit(this.reach, this.view2d, this.camera.aspect);
   }
 
   draw2D() {
-    const ctx = this.ctx2d!, c = ctx.canvas, f = this.fit2d, R = this.rig;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const bg = ctx.createLinearGradient(0, 0, 0, c.height);
-    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#eef1f6');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-    // soft floor shadow under the body
-    const pelvis = R.root.getWorldPosition(new THREE.Vector3());
-    const g0 = project(new THREE.Vector3(pelvis.x, 0, pelvis.z), this.view2d, f);
-    const sh = ctx.createRadialGradient(g0[0], g0[1], 1, g0[0], g0[1], f.S * 0.5);
-    sh.addColorStop(0, 'rgba(40,50,70,0.22)'); sh.addColorStop(1, 'rgba(40,50,70,0)');
-    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(g0[0], g0[1], f.S * 0.5, f.S * 0.06, 0, 0, Math.PI * 2); ctx.fill();
-    const props = this.motion?.props ?? [];
-    const ex = EXERCISES.find(e => e.id === this.exerciseId);
-    const hands = [R.lArm.end, R.rArm.end].map(n => n.localToWorld(new THREE.Vector3(0, -0.05, 0)));
-    const chestP = R.chest.getWorldPosition(new THREE.Vector3());
-    const nearHand = hands.map(h => this.view2d === 'side' ? h.x - chestP.x : h.z - chestP.z);
-    const pd = { bar: this.barPos, hands, nearHand };
-    drawProps(ctx, props, this.view2d, f, pd, 'back');
-    const on = this.showMuscles;
-    drawFigure(ctx, R, this.view2d, f, {
-      prim: new Set(on ? ex?.primary ?? [] : []), sec: new Set(on ? ex?.secondary ?? [] : []),
-      style: on ? this.style2d : 'full', pulse: 0.25 + 0.75 * this.pump, female: this.sex === 'female',
-      tail: THREE.MathUtils.clamp(-(this.ptDir.z + 0.45) * 0.9, -0.5, 0.5),
-    });
-    drawProps(ctx, props, this.view2d, f, pd, 'front');
+    const R = this.rig, g = R.root.getWorldPosition(new THREE.Vector3()).add(R.chest.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+    this.ink.render(this.renderer, this.scene, R.figure, this.propsGroup, this.floor, this.view2d, this.style2d, R.figure.roles, this.showMuscles ? this.pump : 0, this.clear, this.floor.visible ? g : null);
   }
 
   /** switch between the male and female figure */
@@ -333,6 +288,7 @@ export class Player {
   /** backdrop to match the app's theme */
   setStage(k: 'dark' | 'blue') {
     const c = k === 'dark' ? 0x151515 : 0xffffff;
+    this.ink.bg.set(c); this.ink.dark = k === 'dark';
     this.renderer.setClearColor(c); (this.scene.fog as THREE.Fog).color.set(c);
     (this.floor.material as THREE.ShadowMaterial).opacity = k === 'dark' ? 0.55 : 0.13;
     if (k === 'dark') { this.scene.environmentIntensity = 0.38; this.key.intensity = 1.2; this.rim.intensity = 1.6; }
@@ -418,6 +374,7 @@ export class Player {
           for (const [R, L] of [[0.225, 0.045], [0.2, 0.036], [0.165, 0.032], [0.13, 0.028], [0.1, 0.024]]) {
             const pl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 56), mat(0x1b1c1f, 0.5, 0.25)); pl.rotation.z = Math.PI / 2; pl.position.x = s * x; pl.castShadow = true; b.add(pl);
             const lip = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, R * 0.05, 8, 56), mat(0x1b1c1f, 0.5, 0.25)); lip.rotation.y = Math.PI / 2; lip.position.x = s * (x + L / 2); b.add(lip);
+            if (R > 0.2) for (const [q, c] of [[0.93, 0x1b1c1f], [0.62, 0x3a3d44], [0.2, COL.metal]]) { const inner = new THREE.Mesh(new THREE.TorusGeometry(R * q, R * 0.045, 8, 56), mat(c, 0.5, 0.25)); inner.rotation.y = Math.PI / 2; inner.position.x = s * (x - L / 2); b.add(inner); }
             x += L + 0.006;
           }
           const col = cyl(0.034, 0.03, COL.metal, 'x'); col.position.x = s * (x + 0.02); b.add(col);
@@ -429,15 +386,15 @@ export class Player {
           for (const k of [1, -1]) for (const [R, L] of [[0.052, 0.056], [0.045, 0.074]]) {
             const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 6), mat(0x1b1c1f, 0.5, 0.2)); w.rotation.z = Math.PI / 2; w.position.x = k * 0.107; w.castShadow = true; d.add(w);
           }
-          g.add(d); this.dumbbells.push(d);
+          d.traverse(o => { o.userData.held = true; }); g.add(d); this.dumbbells.push(d);
         }
       } else if (p === 'pullupBar') {
         const bar = cyl(0.018, 1.4, COL.metal, 'x'); bar.position.set(0, 2.35, 0); g.add(bar);
-        for (const s of [1, -1]) { const post = box(0.06, 2.45, 0.06, COL.frame); post.position.set(s * 0.72, 1.225, 0); g.add(post); }
+        for (const s of [1, -1]) { const post = box(0.06, 2.45, 0.06, COL.frame); post.position.set(s * 0.72, 1.225, 0); post.userData.faint = true; g.add(post); }
       } else if (p === 'bench') {
         const top = box(0.3, 0.07, 1.25, COL.wood); top.position.set(0, 0.415, 0.05); g.add(top);
         for (const z of [-0.45, 0.55]) { const leg = box(0.22, 0.38, 0.06, COL.frame); leg.position.set(0, 0.19, z); g.add(leg); }
-        for (const s of [1, -1]) { const up = box(0.04, 1.1, 0.04, COL.frame); up.position.set(s * 0.5, 0.55, -0.25); g.add(up); }
+        for (const s of [1, -1]) { const up = box(0.04, 1.1, 0.04, COL.frame); up.position.set(s * 0.5, 0.55, -0.25); up.userData.faint = true; g.add(up); }
       } else if (p === 'mat') {
         const m = box(0.72, 0.012, 2.3, COL.mat, 0.95, 0); m.position.set(0, 0.006, 0.08); g.add(m);
       } else if (p === 'dipBars') {
@@ -448,6 +405,7 @@ export class Player {
       } else if (p === 'latMachine') {
         const seat = box(0.42, 0.08, 0.4, COL.wood); seat.position.set(0, 0.46, 0.02); g.add(seat);
         const pad = cyl(0.05, 0.5, COL.plate, 'x', 0.8, 0.1); pad.position.set(0, 0.72, 0.3); g.add(pad);
+        const stem = box(0.04, 0.3, 0.04, COL.frame); stem.position.set(0, 0.58, 0.3); g.add(stem); const foot = box(0.04, 0.04, 0.3, COL.frame); foot.position.set(0, 0.45, 0.16); g.add(foot);
         const post = box(0.1, 2.6, 0.1, COL.frame); post.position.set(0, 1.3, -0.45); g.add(post);
         const arm = box(0.08, 0.08, 0.7, COL.frame); arm.position.set(0, 2.55, -0.12); g.add(arm);
         const leg = box(0.08, 0.42, 0.08, COL.frame); leg.position.set(0, 0.21, 0.02); g.add(leg);
@@ -470,7 +428,7 @@ export class Player {
         w.material = new THREE.MeshStandardMaterial({ color: 0x5b6b80, transparent: true, opacity: 0.28, roughness: 0.9 }); w.castShadow = false; g.add(w);
       } else if (p === 'doorway') {
         for (const s of [1, -1]) {
-          const post = box(0.12, 2.15, 0.14, 0xa98566); post.position.set(s * 0.6, 1.075, 0.1); g.add(post);
+          const post = box(0.12, 2.15, 0.14, 0xa98566); post.position.set(s * 0.6, 1.075, 0.1); post.userData.faint = true; g.add(post);
           const wall = box(0.9, 2.5, 0.12, 0xb4bcc8); wall.position.set(s * 1.11, 1.25, 0.1); g.add(wall);
         }
         const lintel = box(1.32, 0.12, 0.14, 0xa98566); lintel.position.set(0, 2.2, 0.1); g.add(lintel);
@@ -640,7 +598,7 @@ export class Player {
       }
     }
     this.pose(this.t);
-    if (this.mode === '2d' && this.ctx2d) this.draw2D();
+    if (this.mode === '2d') this.draw2D();
     else { this.controls.update(); this.light(); this.renderer.render(this.scene, this.camera); }
     // keep it smooth on slower phones: drop resolution, then shadows' softness, if frames take too long
     if (dt > 0.034) this.slow++; else if (this.slow > 0) this.slow -= 0.5;

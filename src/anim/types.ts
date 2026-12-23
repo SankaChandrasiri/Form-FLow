@@ -41,5 +41,5 @@ export interface Motion {
   barAttach?: 'back';
   camera?: { az: number; el: number; dist: number; target?: V3 };
   /** best 2D view (default: side, or front when the 3D camera looks from the front) */
-  view2d?: 'side' | 'front';
+  view2d?: 'side' | 'front' | 'back';
 }

@@ -46,7 +46,7 @@ function decode(e: Enc): ArrayBufferView & { length: number;[i: number]: number 
   return out as any;
 }
 
-const DEFORM_PARS = /* glsl */`
+export const DEFORM_PARS = /* glsl */`
 attribute vec4 wA; attribute vec4 wB; attribute vec4 misc; attribute vec4 bul;
 uniform vec3 uRv[${N_OPS}]; uniform vec3 uPv[${N_OPS}]; uniform vec4 uMus[${N_MUS / 4}];
 uniform float uFloor; uniform vec3 uIns[2]; uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uC; uniform vec3 uP; uniform mat3 uR;
@@ -96,6 +96,7 @@ export class Figure {
   handQ = [new THREE.Quaternion(), new THREE.Quaternion()];
   readonly triangles: number;
   private u: Record<string, { value: any }>;
+  get uniforms() { return this.u; }
   private C: THREE.Vector3;
   private J: { left: JointSet; right: JointSet };
   private piv: THREE.Vector3[] = [];

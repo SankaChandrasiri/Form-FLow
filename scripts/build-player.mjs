@@ -18,7 +18,7 @@ const css = `
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body.clean #bar,body.clean #top{display:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f5;font-family:-apple-system,system-ui,Roboto,sans-serif;color:#16213a}
-#c,#c2{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #top{position:fixed;top:0;left:0;right:0;padding:10px 12px;pointer-events:none}
 #phase{font-size:11px;color:#5b5d66;font-weight:700}
 #cue{display:inline-block;font-size:15px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1a1b1e;border-radius:12px;padding:6px 12px;max-width:100%}
@@ -37,7 +37,7 @@ button.on{background:#1a1b1e;border-color:#1a1b1e;color:#fff}
 .sep{width:1px;background:#d3dae4;margin:0 2px}
 `;
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FormFlow 3D</title><style>${css}</style></head><body>
-<canvas id="c"></canvas><canvas id="c2"></canvas>
+<canvas id="c"></canvas>
 <div id="top"><div id="phase"></div><div id="cue"></div><div id="legend"></div></div>
 <div id="bar">
 <button id="play">❚❚</button><button id="next" style="display:none">Next ▸</button>

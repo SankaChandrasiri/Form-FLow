@@ -114,7 +114,7 @@ export const MOTIONS: Record<string, Motion> = {
       { d: 1.2, cue: 'Press through the whole foot; do not lock the knees', work: true, legs: { ik: [0.15, 0.82, 0.06], pole: [0.2, 1, -0.1], end: [-127, 0, 0] }, bar: [0, 0.86, 0.12] },
     ],
   },
-  lat_pulldown: {
+  lat_pulldown: { view2d: 'back',
     props: ['latMachine'], camera: cam(50, 10, 3.2, [0, 1.1, 0]),
     keys: [
       { d: 0.4, cue: 'Thighs under the pad, slight lean back', root: { p: [0, 0.56, 0], r: [-10, 0, 0] }, legs: { ik: [0.15, 0.07, 0.45], pole: [0, 0.3, 1] }, arms: { grip: 0.4, gy: -0.02, pole: [0.5, -1, -0.5] }, bar: [0, 1.79, 0.12] },
@@ -134,7 +134,7 @@ export const MOTIONS: Record<string, Motion> = {
       { d: 1.0, cue: 'Push the floor away', work: true, root: plankBottom },
     ],
   },
-  pull_up: {
+  pull_up: { view2d: 'back',
     props: ['pullupBar'], camera: cam(45, 10, 3.6, [0, 1.6, 0]),
     keys: [
       { d: 0.4, cue: 'Dead hang, shoulders engaged', root: { p: [0, 1.05, 0] }, arms: { grip: 0.32, gy: -0.04, pole: [0.3, -1, 0.5] }, bar: [0, 2.35, 0], legs: { fk: [8, 2, 0], bend: 25 } },
@@ -293,7 +293,7 @@ export const MOTIONS: Record<string, Motion> = {
       { d: 1.2, cue: 'Ease back, switch sides', root: { p: [0, 0.5, 0.13] }, arms: { ik: [0.09, 0.585, 0.38], pole: [0.6, -0.4, -1] } },
     ],
   },
-  chest_doorway_stretch: {
+  chest_doorway_stretch: { view2d: 'front',
     props: ['doorway'], camera: cam(35, 20, 3.4, [0, 1.1, 0]),
     keys: [
       { d: 0.8, cue: 'Forearms on the frame, elbows at shoulder height', root: { p: [0, 0.96, 0] }, legs: { l: { ik: [0.12, 0.07, 0.2], pole: [0, 0, 1] }, r: { ik: [-0.12, 0.07, -0.1], pole: [0, 0, 1] } }, arms: { ik: [0.5, 1.73, 0.1], pole: [0, -1, 0] } },

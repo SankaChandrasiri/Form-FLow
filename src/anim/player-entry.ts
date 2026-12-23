@@ -9,16 +9,11 @@ declare global {
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const canvas = $<HTMLCanvasElement>('#c');
-const canvas2 = $<HTMLCanvasElement>('#c2');
 const player = new Player(canvas);
-player.attach2D(canvas2);
 const test = /[?&]test/.test(location.search);
 
 function fit() {
   player.resize(window.innerWidth, window.innerHeight);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas2.width = Math.round(window.innerWidth * dpr); canvas2.height = Math.round(window.innerHeight * dpr);
-  if (player.motion) player.computeFit();
 }
 window.addEventListener('resize', fit); fit();
 
@@ -57,20 +52,19 @@ nextBtn.onclick = () => { player.playing = true; syncButtons(); };
 $('#spd').onclick = () => { player.speed = player.speed === 1 ? 0.5 : player.speed === 0.5 ? 0.25 : 1; syncButtons(); };
 const VIEWS = ['default', 'front', 'side', 'back'] as const;
 const VNAME = { default: '3D', front: 'Front', side: 'Side', back: 'Back' };
+const NEXT2 = { side: 'front', front: 'back', back: 'side' } as const;
 let vi = 0;
 $('#vw').onclick = () => {
-  if (player.mode === '2d') { player.view2d = player.view2d === 'side' ? 'front' : 'side'; player.computeFit(); syncMode(); return; }
+  if (player.mode === '2d') { player.view2d = NEXT2[player.view2d]; player.computeFit(); syncMode(); return; }
   vi = (vi + 1) % VIEWS.length; player.view(VIEWS[vi]); $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
 };
 function syncMode() {
   const two = player.mode === '2d';
-  canvas2.style.display = two ? 'block' : 'none';
-  canvas.style.visibility = two ? 'hidden' : 'visible';
   $('#md').textContent = two ? '2D' : '3D';
   $('#md').classList.toggle('on', two);
   $('#sty').style.display = two ? '' : 'none';
   $('#sty').textContent = player.style2d === 'full' ? 'All red' : 'Targets';
-  if (two) $('#vw').textContent = 'View: ' + (player.view2d === 'side' ? 'Side' : 'Front');
+  if (two) $('#vw').textContent = 'View: ' + VNAME[player.view2d];
   else $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
 }
 $('#md').onclick = () => { player.mode = player.mode === '2d' ? '3d' : '2d'; if (player.mode === '2d') player.computeFit(); syncMode(); };
@@ -127,7 +121,7 @@ if (!test) {
     load,
     view: (v: string) => player.view(v as any),
     sex: (s: 'male' | 'female') => player.setSex(s),
-    mode: (m: '2d' | '3d', v?: 'side' | 'front', st?: 'full' | 'targets') => { player.mode = m; if (v) player.view2d = v; if (st) player.style2d = st; player.computeFit(); syncMode(); player.tick(0); },
+    mode: (m: '2d' | '3d', v?: 'side' | 'front' | 'back', st?: 'full' | 'targets') => { player.mode = m; if (v) player.view2d = v; if (st) player.style2d = st; player.computeFit(); syncMode(); player.tick(0); },
     step: (dt: number) => { player.playing = true; player.tick(dt); },
     pose: (w: 'start' | 'finish') => { player.showPose(w); player.tick(0); },
     frame: (t: number) => { player.playing = false; player.t = t; player.tick(0); return player.lastErr; },
@@ -135,7 +129,7 @@ if (!test) {
     audit: () => player.audit(),
     ids: () => EXERCISES.map(e => e.id),
     /** pictures with no background, for scripts/figure_images.py */
-    cut: () => { player.scene.fog = null; player.renderer.setClearColor(0xffffff, 0); },
+    cut: () => { player.clear = true; player.scene.fog = null; player.renderer.setClearColor(0xffffff, 0); },
     /** standing upright, palms forward, seen straight on from far away like an anatomy chart */
     chart: (id: string, back: boolean) => {
       MOTIONS._chart = { hand: { kind: 'free', pron: 0, curl: 0.05 }, camera: { az: 0, el: 0, dist: 3, target: [0, 0.9, 0] },
