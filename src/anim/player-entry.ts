@@ -130,13 +130,14 @@ if (!test) {
     ids: () => EXERCISES.map(e => e.id),
     /** pictures with no background, for scripts/figure_images.py */
     cut: () => { player.clear = true; player.scene.fog = null; player.renderer.setClearColor(0xffffff, 0); },
-    /** standing upright, palms forward, seen straight on from far away like an anatomy chart */
+    /** standing upright, palms forward, drawn in ink like an anatomy chart */
     chart: (id: string, back: boolean) => {
       MOTIONS._chart = { hand: { kind: 'free', pron: 0, curl: 0.05 }, camera: { az: 0, el: 0, dist: 3, target: [0, 0.9, 0] },
         keys: [{ d: 1, cue: '', arms: { fk: [0, 15, 0], bend: 4 }, legs: { fk: [0, 5, 0], bend: 0 } }] } as any;
       player.load('_chart'); player.exerciseId = id; player.paintMuscles(); player.floor.visible = false; player.playing = false;
       const c = player.camera; c.fov = 8; c.near = 5; c.updateProjectionMatrix();
-      player.controls.target.set(0, 0.93, 0); player.controls.maxDistance = 99; c.position.set(0, 0.93, back ? -14.2 : 14.2); player.controls.update(); player.tick(0);
+      player.controls.target.set(0, 0.93, 0); player.controls.maxDistance = 99; c.position.set(0, 0.93, back ? -14.2 : 14.2); player.controls.update();
+      player.mode = '2d'; player.style2d = 'targets'; player.view2d = back ? 'back' : 'front'; player.computeFit(); player.tick(0);
     },
   };
 }

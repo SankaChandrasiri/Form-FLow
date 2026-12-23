@@ -281,7 +281,7 @@ export class Player {
     this.scene.remove(this.rig.root);
     this.scene.remove(this.rig.figure.mesh);
     this.rig = buildRig(this.scene, sex);
-    if (this.exerciseId) { const t = this.t, v = this.camera.position.clone(), tg = this.controls.target.clone(); this.load(this.exerciseId); this.t = t; this.camera.position.copy(v); this.controls.target.copy(tg); }
+    if (this.exerciseId) { const t = this.t, v2 = this.view2d, v = this.camera.position.clone(), tg = this.controls.target.clone(); this.load(this.exerciseId); this.view2d = v2; this.computeFit(); this.t = t; this.camera.position.copy(v); this.controls.target.copy(tg); }
   }
 
   floor!: THREE.Mesh;

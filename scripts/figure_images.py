@@ -1,4 +1,4 @@
-"""Draws the app's still pictures from the 3D figure: front/back muscle charts and one pose per exercise.
+"""Draws the app's still pictures from the figure: front/back muscle charts (ink style) and one 3D pose per exercise.
 Run after npm run build:player. Writes assets/figures/** and src/data/figures.generated.ts"""
 import base64, io, pathlib, sys
 from PIL import Image
@@ -9,7 +9,7 @@ only = sys.argv[1:]
 POSE = {'deadlift': "FF.pose('start')", 'mountain_climber': 'FF.frame(FF.total()*.4)', 'burpee': 'FF.frame(FF.total()*.95)'}  # clearer than the finish position
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-    pg = b.new_page(viewport={'width': 560, 'height': 1000}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg = b.new_page(viewport={'width': 700, 'height': 1200}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     url = (root / 'dist/player.html').as_uri() + '?test&clean&cut#bodyweight_squat'
     pg.goto(url); pg.wait_for_function('window.FF', timeout=60000); pg.evaluate('FF.cut()')
     ids = pg.evaluate('FF.ids()')
@@ -21,7 +21,7 @@ with sync_playwright() as p:
             bs = [t.getbbox() for t in two]; w = two[0].width
             half = max(max(abs(x - w / 2) for x in (q[0], q[2])) for q in bs) + 4; box = (int(w / 2 - half), min(q[1] for q in bs) - 4, int(w / 2 + half), max(q[3] for q in bs) + 4)
         two = [t.crop(box) for t in two]; h = 640; k = h / two[0].height; two = [t.resize((round(t.width * k), h), Image.LANCZOS) for t in two]
-        s = Image.new('RGBA', (two[0].width * 2 + 24, h), (0, 0, 0, 0)); s.paste(two[0], (0, 0)); s.paste(two[1], (two[0].width + 24, 0)); s.save(A / f'chart/{i}.webp', quality=74, alpha_quality=80, method=6)
+        s = Image.new('RGBA', (two[0].width * 2 + 24, h), (0, 0, 0, 0)); s.paste(two[0], (0, 0)); s.paste(two[1], (two[0].width + 24, 0)); s.save(A / f'chart/{i}.webp', quality=80, alpha_quality=90, method=6)
     size = s.size
     pg.set_viewport_size({'width': 640, 'height': 640})
     for sex in ('male', 'female'):

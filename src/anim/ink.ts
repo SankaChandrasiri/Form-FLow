@@ -80,6 +80,7 @@ void main(){
     if (abs(ID(r) - id) > .002) thin += 1.;
   }
   float k = max(smoothstep(.5, 6., thick), .62 * smoothstep(.5, 7., thin));
+  if (on > .5 && id < .79) k *= 1. - .75 * smoothstep(9., 14., thick); // no black dots where a tiny gap shows between muscles
   vec3 ink = on > .5 ? mix(uInk, c * .22, .45) : uInk;
   vec2 s = (v - uShadow.xy) / max(uShadow.zw, 1e-4); float sh = uShadow.z > 0. ? .20 * exp(-dot(s, s) * 2.2) : 0.;
   vec3 back = mix(uBg, uInk, sh); 
