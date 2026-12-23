@@ -10,7 +10,7 @@ import Player3D from '../components/Player3D';
 import PlanEditor from '../components/PlanEditor';
 import MuscleMap from '../components/MuscleMap';
 
-export default function ExerciseScreen({ id, onBack }: { id: string; onBack(): void }) {
+export default function ExerciseScreen({ id, onBack, backLabel = 'Back' }: { id: string; onBack(): void; backLabel?: string }) {
   const ex = byId(id)!;
   const store = useStore();
   const [adding, setAdding] = useState(0);
@@ -31,7 +31,7 @@ export default function ExerciseScreen({ id, onBack }: { id: string; onBack(): v
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
         <View style={{ backgroundColor: C.head, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 14 }}>
-          <Pressable onPress={onBack} hitSlop={12} style={{ paddingVertical: 12, alignSelf: 'flex-start' }}><Text style={{ color: C.head === C.bg ? C.accent : C.onHead, fontSize: 16, fontWeight: '700' }}>‹ Back</Text></Pressable>
+          <Pressable onPress={onBack} hitSlop={12} style={{ paddingVertical: 12, alignSelf: 'flex-start' }}><Text style={{ color: C.head === C.bg ? C.accent : C.onHead, fontSize: 16, fontWeight: '700' }}>‹ {backLabel}</Text></Pressable>
           <Text style={{ color: C.onHead, fontSize: 28, fontWeight: '800', letterSpacing: -0.6, lineHeight: 32 }}>{ex.name}</Text>
           <Text style={{ color: C.onHead, fontSize: 17, fontWeight: '700', marginTop: 4 }}>
             {rx.sets} sets × {amount}{ex.perSide ? ' per side' : ''}{rx.weightKg ? ` · ${rx.weightKg} kg` : ''}

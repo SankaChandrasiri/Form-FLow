@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { Tap } from '../motion';
 import { C } from '../theme';
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => (
@@ -17,7 +18,7 @@ export const Top = ({ title, sub, children }: { title: string; sub?: string; chi
 );
 
 /** Mon to Sun in one row; the small line shows how many exercises are planned */
-export const DayRow = ({ labels, counts, day, onPick }: { labels: string[]; counts: number[]; day: number; onPick(i: number): void }) => {
+export const DayRow = ({ labels, counts, done, day, onPick }: { labels: string[]; counts: number[]; done?: boolean[]; day: number; onPick(i: number): void }) => {
   const field = C.head !== C.bg; // on a coloured header the chosen day turns white
   return (
     <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
@@ -26,7 +27,7 @@ export const DayRow = ({ labels, counts, day, onPick }: { labels: string[]; coun
         return (
           <Pressable key={d} onPress={() => onPick(i)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: on ? (field ? C.onHead : C.sel) : field ? '#ffffff1f' : C.card2 }}>
             <Text style={{ color: ink, fontWeight: '700', fontSize: 13 }}>{d}</Text>
-            <Text style={{ color: ink, fontSize: 11.5 }}>{counts[i] || '–'}</Text>
+            <Text style={{ color: ink, fontSize: 11.5 }}>{done?.[i] ? '✓' : counts[i] || '–'}</Text>
           </Pressable>
         );
       })}
@@ -38,18 +39,18 @@ export const Sub = ({ children, style }: { children: React.ReactNode; style?: ob
 
 export function Btn({ title, onPress, kind = 'primary', small, disabled }: { title: string; onPress(): void; kind?: 'primary' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [s.btn, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, small && s.btnSmall, (pressed || disabled) && { opacity: 0.6 }]}>
-      <Text style={[s.btnText, kind === 'ghost' && { color: C.text }, small && { fontSize: 13 }]}>{title}</Text>
-    </Pressable>
+    <Tap onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }}
+      style={[s.btn, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, small && s.btnSmall, disabled && { opacity: 0.5 }]}>
+      <Text style={[s.btnText, kind === 'ghost' && { color: C.text }, small && { fontSize: 14 }]}>{title}</Text>
+    </Tap>
   );
 }
 
 export function Chip({ label, on, onPress, color }: { label: string; on?: boolean; onPress?(): void; color?: string }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.sel, borderColor: C.sel }, color ? { borderColor: color } : null]}>
+    <Tap onPress={onPress} accessibilityState={{ selected: !!on }} style={[s.chip, on && { backgroundColor: C.sel, borderColor: C.sel }, color ? { borderColor: color } : null]}>
       <Text style={[s.chipText, on && { color: C.onSel }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -62,13 +63,13 @@ export function NumField({ label, value, onChange, step = 1, min = 0, max = 999,
     <View style={s.field}>
       <Text style={s.fieldLabel}>{label}{unit ? ` (${unit})` : ''}</Text>
       <View style={s.stepRow}>
-        <Pressable style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) - step))}><Text style={s.stepTxt}>−</Text></Pressable>
+        <Tap to={0.88} accessibilityLabel={`Less ${label}`} style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) - step))}><Text style={s.stepTxt}>−</Text></Tap>
         <TextInput
           style={s.input} keyboardType="decimal-pad" placeholder="–" placeholderTextColor={C.faint}
           value={value === undefined || Number.isNaN(value) ? '' : String(+value.toFixed(decimals || 2))}
           onChangeText={t => { const n = parseFloat(t.replace(',', '.')); onChange(t.trim() === '' ? undefined : Number.isNaN(n) ? value : clamp(n)); }}
         />
-        <Pressable style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) + step))}><Text style={s.stepTxt}>+</Text></Pressable>
+        <Tap to={0.88} accessibilityLabel={`More ${label}`} style={s.stepBtn} onPress={() => onChange(clamp((value ?? 0) + step))}><Text style={s.stepTxt}>+</Text></Tap>
       </View>
     </View>
   );
@@ -84,17 +85,17 @@ export const s = StyleSheet.create({
   h1: { color: C.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.6, marginBottom: 2 },
   h2: { color: C.text, fontSize: 17, fontWeight: '700', marginBottom: 6 },
   sub: { color: C.sub, fontSize: 13.5, lineHeight: 19 },
-  btn: { backgroundColor: C.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  btn: { backgroundColor: C.accent, borderRadius: 12, minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, alignItems: 'center' },
   btnGhost: { backgroundColor: C.card2, borderWidth: 1, borderColor: C.line },
   btnDanger: { backgroundColor: C.red },
-  btnSmall: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10 },
-  btnText: { color: C.onAccent, fontWeight: '800', fontSize: 15 },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2 },
-  chipText: { color: C.sub, fontSize: 13, fontWeight: '600' },
+  btnSmall: { minHeight: 44, paddingHorizontal: 14, borderRadius: 11 },
+  btnText: { color: C.onAccent, fontWeight: '800', fontSize: 16 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2 },
+  chipText: { color: C.sub, fontSize: 14, fontWeight: '600' },
   field: { flex: 1, minWidth: 140 },
   fieldLabel: { color: C.sub, fontSize: 12, marginBottom: 4, fontWeight: '600' },
   stepRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card2, borderRadius: 10, borderWidth: 1, borderColor: C.line },
-  stepBtn: { paddingHorizontal: 12, paddingVertical: 8 },
-  stepTxt: { color: C.accent, fontSize: 20, fontWeight: '700' },
-  input: { flex: 1, minWidth: 0, width: 10, color: C.text, fontSize: 17, fontWeight: '700', textAlign: 'center', paddingVertical: 6 },
+  stepBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  stepTxt: { color: C.accent, fontSize: 24, fontWeight: '700' },
+  input: { flex: 1, minWidth: 0, width: 10, color: C.text, fontSize: 19, fontWeight: '700', textAlign: 'center', paddingVertical: 6 },
 });

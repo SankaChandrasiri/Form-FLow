@@ -3,12 +3,14 @@ import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
-import { C, todayIdx } from './src/theme';
+import { Enter, useReduceMotion } from './src/motion';
+import { C, isoDate, todayIdx } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
 import { Icon } from './src/components/Icons';
-import { NoticeHost } from './src/notify';
+import { NoticeHost, notify } from './src/notify';
 import { storage } from './src/storage';
 import TodayScreen from './src/screens/TodayScreen';
+import WorkoutScreen from './src/screens/WorkoutScreen';
 import ScheduleScreen from './src/screens/ScheduleScreen';
 import LibraryScreen from './src/screens/LibraryScreen';
 import ExerciseScreen from './src/screens/ExerciseScreen';
@@ -27,16 +29,20 @@ const TABS: { key: Tab; label: string }[] = [
 function Main() {
   const store = useStore();
   const [tab, setTab] = useState<Tab>('today');
+  const [today, setToday] = useState(todayIdx());
+  const [working, setWorking] = useState(false);
+  useReduceMotion(); // reads the phone's setting once, early
   const [planDay, setPlanDay] = useState(todayIdx());
   const [exercise, setExercise] = useState<string | null>(null);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (exercise) { setExercise(null); return true; }
+      if (working) { setWorking(false); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [exercise]);
+  }, [exercise, working]);
 
   if (!store.ready) {
     return (
@@ -62,22 +68,32 @@ function Main() {
   }
 
   const open = (id: string) => setExercise(id);
+  const start = (day: number) => {
+    const s = store.session;
+    if (s && s.day !== day && Object.values(s.sets).some(x => x.some(y => y.done))) {
+      notify('You have an unfinished workout', 'Continue it, or start this one and lose those sets.', [
+        { text: 'Continue it', onPress: () => { setToday(s.day); setWorking(true); } },
+        { text: 'Start new', danger: true, onPress: () => begin(day) }]);
+    } else if (s && s.day === day) setWorking(true); else begin(day);
+  };
+  const begin = (day: number) => { store.setSession({ day, date: isoDate(), started: Date.now(), index: 0, sets: {} }); setWorking(true); };
+  if (working && !exercise) return <Enter y={24} ms={300} style={{ flex: 1 }}><WorkoutScreen openExercise={open} onExit={() => setWorking(false)} /></Enter>;
   return (
     <View style={{ flex: 1 }}>
       {store.saved ? null : <Text accessibilityRole="alert" style={{ backgroundColor: C.amber, color: C.bg, fontWeight: '700', paddingVertical: 8, paddingHorizontal: 16 }}>Not saved yet. Keep this open; it keeps trying.</Text>}
       <View style={{ flex: 1 }}>
-        {exercise ? <ExerciseScreen id={exercise} onBack={() => setExercise(null)} />
-          : tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => setTab('schedule')} />
+        {exercise ? <Enter key={exercise} x={24} y={0} ms={300} style={{ flex: 1 }}><ExerciseScreen id={exercise} onBack={() => setExercise(null)} backLabel={working ? 'Workout' : 'Back'} /></Enter>
+          : <Enter key={tab} y={0} ms={200} style={{ flex: 1 }}>{tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => { setPlanDay(today); setTab('schedule'); }} startWorkout={start} day={today} setDay={setToday} />
           : tab === 'schedule' ? <ScheduleScreen openExercise={open} day={planDay} setDay={setPlanDay} />
           : tab === 'library' ? <LibraryScreen openExercise={open} />
           : tab === 'progress' ? <ProgressScreen />
-          : <ProfileScreen />}
+          : <ProfileScreen />}</Enter>}
       </View>
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.nav, paddingTop: 6, paddingBottom: 4 }}>
         {TABS.map(t => {
           const on = tab === t.key && !exercise;
           return (
-            <Pressable key={t.key} onPress={() => { setExercise(null); setTab(t.key); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}>
+            <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setExercise(null); setWorking(false); setTab(t.key); }} style={{ flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={t.key} color={on ? C.navOn : C.faint} />
               <Text style={{ color: on ? C.navOn : C.faint, fontSize: 11.5, fontWeight: '700', marginTop: 2 }}>{t.label}</Text>
             </Pressable>

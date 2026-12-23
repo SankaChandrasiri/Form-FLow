@@ -1,0 +1,15 @@
+import { byId } from '../src/data/exercises';
+import { lastSet, minutes, record, restFor, weekDone } from '../src/logic/workout';
+import type { ExerciseLog } from '../src/logic/types';
+let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const sq = byId('barbell_squat')!, pl = byId('plank')!;
+const log = (date: string, w: number, r: number, n = 3): ExerciseLog => ({ id: date, exerciseId: 'barbell_squat', date, sets: Array.from({ length: n }, () => ({ weightKg: w, reps: r, done: true })) });
+ok(restFor(sq) > restFor(pl), 'heavy legs rest longer than a plank');
+ok(lastSet([log('2026-12-20', 60, 8, 2)], 5)?.weightKg === 60 && lastSet([], 0) === undefined, 'last time shows the last set when there were fewer');
+ok(record(log('x', 65, 8).sets, [log('2026-12-20', 60, 8)]) !== null, 'heavier set is a record');
+ok(record(log('x', 60, 8).sets, [log('2026-12-20', 60, 8)]) === null, 'same set is not a record');
+ok(record(log('x', 60, 8).sets, []) === null, 'first time is not a record');
+const w = weekDone([{ id: 'a', exerciseId: 'plank', day: 0, sets: 3 }, { id: 'b', exerciseId: 'plank', day: 2, sets: 3 }], [log('2026-12-21', 60, 8), log('2026-12-20', 60, 8)], '2026-12-23');
+ok(w.days[0] && w.done === 1 && w.goal === 2, 'week starts on Monday and counts planned days');
+ok(minutes([{ ex: sq, sets: 3 }]) === 10, 'time estimate is in steps of five');
+if (fails) process.exit(1); console.log('all passed');
