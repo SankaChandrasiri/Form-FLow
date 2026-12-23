@@ -3,7 +3,7 @@ import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
-import { C } from './src/theme';
+import { C, todayIdx } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
 import { Icon } from './src/components/Icons';
 import { NoticeHost } from './src/notify';
@@ -27,6 +27,7 @@ const TABS: { key: Tab; label: string }[] = [
 function Main() {
   const store = useStore();
   const [tab, setTab] = useState<Tab>('today');
+  const [planDay, setPlanDay] = useState(todayIdx());
   const [exercise, setExercise] = useState<string | null>(null);
 
   useEffect(() => {
@@ -67,7 +68,7 @@ function Main() {
       <View style={{ flex: 1 }}>
         {exercise ? <ExerciseScreen id={exercise} onBack={() => setExercise(null)} />
           : tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => setTab('schedule')} />
-          : tab === 'schedule' ? <ScheduleScreen />
+          : tab === 'schedule' ? <ScheduleScreen openExercise={open} day={planDay} setDay={setPlanDay} />
           : tab === 'library' ? <LibraryScreen openExercise={open} />
           : tab === 'progress' ? <ProgressScreen />
           : <ProfileScreen />}

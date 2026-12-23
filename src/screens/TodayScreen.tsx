@@ -8,6 +8,7 @@ import type { ExerciseLog, PlanItem, SetLog, Suggestion } from '../logic/types';
 import { notify } from '../notify';
 import { useStore } from '../store';
 import { C, DAYS, isoDate, todayIdx, uid } from '../theme';
+import { ExercisePic } from '../components/MuscleMap';
 import { Btn, Card, DayRow, H2, NumField, Row, Sub, Top } from '../components/ui';
 
 const ACTION_COLOR: Record<Suggestion['action'], string> = { start: C.accent, increase: C.accent, hold: C.sub, decrease: C.amber, deload: C.amber, harder: C.accent };
@@ -69,9 +70,12 @@ export default function TodayScreen({ openExercise, goSchedule }: { openExercise
         return (
           <Card key={it.id}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Pressable onPress={() => openExercise(ex.id)} style={{ flex: 1 }}>
+              <Pressable onPress={() => openExercise(ex.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <ExercisePic id={ex.id} />
+                <View style={{ flex: 1 }}>
                 <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>{ex.name} {doneToday.has(ex.id) ? '✓' : ''}</Text>
                 <Sub>Your plan: {plannedTxt}{ex.perSide ? ' per side' : ''} · tap for 3D demo ▸</Sub>
+                </View>
               </Pressable>
             </Row>
             <View style={{ marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: C.card2 }}>

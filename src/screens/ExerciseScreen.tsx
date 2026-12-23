@@ -43,8 +43,7 @@ export default function ExerciseScreen({ id, onBack }: { id: string; onBack(): v
 
         <Card>
           <H2>Muscles worked</H2>
-          <MuscleMap primary={ex.primary} secondary={ex.secondary} height={190} />
-          <Sub style={{ marginTop: 8, fontSize: 12 }}>Strong orange = main target · Pale orange = helping muscles</Sub>
+          <MuscleMap exerciseId={id} />
         </Card>
         <Card>
           <H2>How to do it</H2>

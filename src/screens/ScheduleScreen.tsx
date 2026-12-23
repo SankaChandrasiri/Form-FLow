@@ -1,44 +1,78 @@
 // Weekly schedule: manually add each exercise with weight, sets, reps/hold and effort per weekday.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { byId } from '../data/exercises';
+import { byId, MUSCLE_NAMES } from '../data/exercises';
 import type { PlanItem } from '../logic/types';
 import { useStore } from '../store';
-import { C, DAYS, todayIdx } from '../theme';
-import { Btn, Card, DayRow, Row, Sub, Top } from '../components/ui';
+import { C, DAYS } from '../theme';
+import { Btn, Card, DayRow, H2, Row, Sub, Top } from '../components/ui';
+import { ExercisePic } from '../components/MuscleMap';
 import PlanEditor from '../components/PlanEditor';
 
-export default function ScheduleScreen() {
+const detail = (it: PlanItem) => {
+  const ex = byId(it.exerciseId)!;
+  const amount = ex.mode === 'hold' ? `${it.sets} × ${it.holdSec ?? '–'} s` : `${it.sets} sets × ${it.reps ?? '–'} reps`;
+  return `${amount}${it.weightKg ? ` · ${it.weightKg} kg` : ''}${it.targetRpe ? ` · RPE ${it.targetRpe}` : ''}`;
+};
+
+export default function ScheduleScreen({ openExercise, day, setDay }: { openExercise(id: string): void; day: number; setDay(d: number): void }) {
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const store = useStore();
-  const [day, setDay] = useState(todayIdx());
   const [editing, setEditing] = useState<{ item?: PlanItem; n: number } | null>(null);
   const items = store.plan.filter(p => p.day === day);
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
         <Top title="Schedule" sub="Enter your own weight, sets and reps, or tap Suggest when adding.">
           <DayRow labels={DAYS} counts={DAYS.map((_, i) => store.plan.filter(p => p.day === i).length)} day={day} onPick={setDay} />
         </Top>
         {items.length === 0 && <Card><Sub>No exercises on {DAYS[day]} yet.</Sub></Card>}
         {items.map(it => {
           const ex = byId(it.exerciseId)!;
-          const detail = ex.mode === 'hold' ? `${it.sets} × ${it.holdSec ?? '–'} s` : `${it.sets} sets × ${it.reps ?? '–'} reps`;
           return (
-            <Pressable key={it.id} onPress={() => setEditing({ item: it, n: Date.now() })}>
-              <Card>
-                <Row style={{ justifyContent: 'space-between' }}>
+            <Card key={it.id}>
+              <Row style={{ gap: 12 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}, open 3D demo`} onPress={() => openExercise(ex.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <ExercisePic id={ex.id} size={88} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>{ex.name}</Text>
-                    <Sub>{detail}{it.weightKg ? ` · ${it.weightKg} kg` : ''}{it.targetRpe ? ` · RPE ${it.targetRpe}` : ''}</Sub>
+                    <Text style={{ color: C.text, fontSize: 14, marginTop: 1 }}>{detail(it)}</Text>
+                    <Sub>{ex.primary.map(m => MUSCLE_NAMES[m]).join(', ')}</Sub>
                   </View>
-                  <Text style={{ color: C.faint, fontSize: 18 }}>›</Text>
-                </Row>
-              </Card>
-            </Pressable>
+                </Pressable>
+                <Btn title="Edit" kind="ghost" small onPress={() => setEditing({ item: it, n: Date.now() })} />
+              </Row>
+            </Card>
           );
         })}
         <Btn title={`+ Add exercise to ${DAYS[day]}`} onPress={() => setEditing({ n: Date.now() })} />
+        {store.plan.length > 0 && (
+          <Card style={{ marginTop: 16 }}>
+            <H2>Whole week</H2>
+            {DAYS.map((d, i) => {
+              const list = store.plan.filter(p => p.day === i);
+              return (
+                <Pressable key={d} accessibilityRole="button" onPress={() => { setDay(i); scroll.current?.scrollTo({ y: 0, animated: true }); }}
+                  style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, minHeight: 44, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+                  <Text style={{ width: 38, color: i === day ? C.accent : C.text, fontWeight: '800', fontSize: 14, lineHeight: 22 }}>{d}</Text>
+                  <View style={{ flex: 1, gap: 8 }}>
+                    {list.length === 0 && <Sub style={{ lineHeight: 22 }}>Rest</Sub>}
+                    {list.map(it => (
+                      <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <ExercisePic id={it.exerciseId} size={40} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: C.text, fontSize: 14, fontWeight: '600' }}>{byId(it.exerciseId)!.name}</Text>
+                          <Sub>{detail(it)}</Sub>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Card>
+        )}
       </ScrollView>
       {editing && <PlanEditor key={editing.n} visible onClose={() => setEditing(null)} initial={editing.item} presetDay={day} />}
     </View>

@@ -6,7 +6,8 @@ root = pathlib.Path(__file__).resolve().parent.parent
 web, out = root / '.tmp/web', root / '.tmp/artifact'
 shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
 js = list(web.glob('_expo/static/js/web/*.js')); assert len(js) == 1, js
-shutil.copy(js[0], out / 'app.js'); shutil.copy(web / 'player.html', out / 'player.html')
+app = js[0].read_text(); assert '"/assets/' in app; (out / 'app.js').write_text(app.replace('"/assets/', '"assets/'))  # paths relative to the page
+shutil.copytree(web / 'assets', out / 'assets'); shutil.copy(web / 'player.html', out / 'player.html')
 (out / 'index.html').write_text('''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>FormFlow</title>
@@ -24,4 +25,4 @@ body{overflow:hidden}
 <body><div id="root"><p id="boot">Loading FormFlow…</p></div>
 <script src="app.js"></script></body></html>
 ''')
-for f in out.iterdir(): print(f.name, f.stat().st_size // 1024, 'KB')
+fs = [f for f in out.rglob('*') if f.is_file()]; print(len(fs), 'files', sum(f.stat().st_size for f in fs) // 1024, 'KB')

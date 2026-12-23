@@ -7,6 +7,7 @@ import { sanityWarning, suggest } from '../logic/suggest';
 import type { PlanItem } from '../logic/types';
 import { useStore } from '../store';
 import { C, DAYS, uid } from '../theme';
+import { ExercisePic } from './MuscleMap';
 import { Btn, Chip, H2, NumField, Row, Sub } from './ui';
 
 export default function PlanEditor({ visible, onClose, initial, presetExercise, presetDay }: {
@@ -65,17 +66,23 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
                 {(Object.keys(CATEGORY_LABEL) as Category[]).map(c => <Chip key={c} label={CATEGORY_LABEL[c]} on={cat === c} onPress={() => setCat(c)} />)}
               </Row>
               {list.map(e => (
-                <Pressable key={e.id} onPress={() => pick(e.id)} style={{ padding: 12, backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
-                  <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>{e.name}</Text>
-                  <Sub>{CATEGORY_LABEL[e.category]} · {e.equipment}</Sub>
+                <Pressable key={e.id} onPress={() => pick(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>
+                  <ExercisePic id={e.id} size={64} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>{e.name}</Text>
+                    <Sub>{CATEGORY_LABEL[e.category]} · {e.equipment}</Sub>
+                  </View>
                 </Pressable>
               ))}
             </>
           ) : (
             <>
-              <Pressable onPress={() => !initial && !presetExercise && setEx('')}>
-                <Text style={{ color: C.text, fontSize: 20, fontWeight: '800' }}>{ex.name}</Text>
-                <Sub>{CATEGORY_LABEL[ex.category]} · {ex.equipment}{!initial && !presetExercise ? '  ·  change' : ''}</Sub>
+              <Pressable onPress={() => !initial && !presetExercise && setEx('')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <ExercisePic id={ex.id} size={88} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: C.text, fontSize: 20, fontWeight: '800' }}>{ex.name}</Text>
+                  <Sub>{CATEGORY_LABEL[ex.category]} · {ex.equipment}{!initial && !presetExercise ? '  ·  change' : ''}</Sub>
+                </View>
               </Pressable>
 
               <View>

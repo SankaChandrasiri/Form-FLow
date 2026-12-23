@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { CATEGORY_LABEL, EXERCISES, MUSCLE_NAMES, type Category } from '../data/exercises';
 import { C } from '../theme';
 import { Chip, Row, Sub, Top } from '../components/ui';
-import MuscleMap from '../components/MuscleMap';
+import { ExercisePic } from '../components/MuscleMap';
 
 export default function LibraryScreen({ openExercise }: { openExercise(id: string): void }) {
   const [q, setQ] = useState('');
@@ -23,9 +23,7 @@ export default function LibraryScreen({ openExercise }: { openExercise(id: strin
       {list.map(e => (
         <Pressable key={e.id} onPress={() => openExercise(e.id)}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 8, borderRadius: 14, backgroundColor: pressed ? C.card2 : C.card, borderWidth: 1, borderColor: C.line })}>
-          <View style={{ width: 50, height: 62, borderRadius: 12, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' }}>
-            <MuscleMap primary={e.primary} secondary={e.secondary} height={56} frontOnly />
-          </View>
+          <ExercisePic id={e.id} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontWeight: '800', fontSize: 15.5 }}>{e.name}</Text>
             <Sub>{e.primary.map(m => MUSCLE_NAMES[m]).join(', ')}</Sub>
