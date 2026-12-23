@@ -30,7 +30,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:player": "node scripts/build-player.mjs",
-    "test": "esbuild tests/suggest.test.ts --bundle --platform=node --outfile=.tmp/t.js --log-level=error && node .tmp/t.js",
+    "test": "esbuild tests/suggest.test.ts tests/sync.test.ts --bundle --platform=node --outdir=.tmp/t --log-level=error && node .tmp/t/suggest.test.js && node .tmp/t/sync.test.js",
     "typecheck": "tsc --noEmit",
     "prestart": "node scripts/build-player.mjs"
   },

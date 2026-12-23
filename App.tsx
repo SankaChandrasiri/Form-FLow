@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
 import { C } from './src/theme';
-import { H1, Sub } from './src/components/ui';
+import { Btn, H1, Sub } from './src/components/ui';
+import { NoticeHost } from './src/notify';
+import { storage } from './src/storage';
 import TodayScreen from './src/screens/TodayScreen';
 import ScheduleScreen from './src/screens/ScheduleScreen';
 import LibraryScreen from './src/screens/LibraryScreen';
@@ -34,7 +36,19 @@ function Main() {
     return () => sub.remove();
   }, [exercise]);
 
-  if (!store.ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (!store.ready) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: 'center', padding: 24 }}>
+        {store.slow ? (
+          <>
+            <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', marginBottom: 8 }}>Your saved data is slow to load</Text>
+            <Sub style={{ marginBottom: 16 }}>Still trying. You can also start without it; what you enter then stays in this browser only.</Sub>
+            <Btn title="Use this browser only" kind="ghost" onPress={() => storage.useLocal()} />
+          </>
+        ) : Platform.OS === 'web' ? <Sub style={{ textAlign: 'center' }}>Loading your training…</Sub> : null}
+      </View>
+    );
+  }
   if (!store.onboarded) {
     return (
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 30 }}>
@@ -48,6 +62,7 @@ function Main() {
   const open = (id: string) => setExercise(id);
   return (
     <View style={{ flex: 1 }}>
+      {store.saved ? null : <Text accessibilityRole="alert" style={{ backgroundColor: C.amber, color: '#16213a', fontWeight: '700', paddingVertical: 8, paddingHorizontal: 16 }}>Not saved yet. Keep this open; it keeps trying.</Text>}
       <View style={{ flex: 1 }}>
         {exercise ? <ExerciseScreen id={exercise} onBack={() => setExercise(null)} />
           : tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => setTab('schedule')} />
@@ -77,7 +92,8 @@ export default function App() {
       <StoreProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
           <StatusBar style="light" />
-          <Main />
+          <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}><Main /></View>
+          <NoticeHost />
         </SafeAreaView>
       </StoreProvider>
     </SafeAreaProvider>

@@ -96,10 +96,13 @@ function onMsg(e: MessageEvent) {
 window.addEventListener('message', onMsg);
 document.addEventListener('message', onMsg as any);
 
-if ((window as any).__SEX__ === 'female') { player.setSex('female'); }
+// the web page passes its options after the exercise id: #barbell_squat~embed~female
+const [hashId, ...opts] = decodeURIComponent(location.hash.slice(1)).split('~');
+if (opts.includes('embed')) (window as any).__EMBED__ = true;
+if (opts.includes('female') || (window as any).__SEX__ === 'female') { player.setSex('female'); }
 if ((window as any).__MODE__ === '2d') player.mode = '2d';
 $('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female';
-const initial = window.__EXERCISE__ || decodeURIComponent(location.hash.slice(1)) || 'barbell_squat';
+const initial = window.__EXERCISE__ || hashId || 'barbell_squat';
 load(initial);
 window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'ready' }));
 

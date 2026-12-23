@@ -93,3 +93,7 @@ python3 scripts/check_player.py   # headless IK reach audit + key-pose screensho
 **Add an exercise:** add an entry to `src/data/exercises.ts` and a motion with the same `id` to `src/anim/motions.ts`, then run `npm run build:player` and `python3 scripts/check_player.py <id>`. The check reports any pose a limb can't reach.
 
 **Content note:** cues marked `verified: false` follow standard coaching practice but could not be matched to a published source during research. Have a qualified coach review them before public release. The suggestions are general training guidance, not medical advice.
+
+## Web page version
+
+`npm run build:player && npx expo export --platform web --output-dir .tmp/web && python3 scripts/web_artifact.py` makes `.tmp/artifact/`, the files behind the private claude.ai page. `scripts/artifact_test.py` clicks through it. On that page data is saved to each viewer's private space (`src/storage.web.ts`); in the phone app it stays on the phone (`src/storage.ts`).

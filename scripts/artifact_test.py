@@ -1,0 +1,54 @@
+"""Clicks through .tmp/artifact with a stand-in for claude.ai's storage. Serve that folder on :8766 first."""
+import pathlib, time
+from playwright.sync_api import sync_playwright
+out = pathlib.Path(__file__).resolve().parent.parent / 'dist/web'; out.mkdir(parents=True, exist_ok=True)
+FAKE = """(()=>{if(top!==window)return;const K='fakedb',rd=()=>JSON.parse(localStorage.getItem(K)||'{}'),wr=d=>localStorage.setItem(K,JSON.stringify(d)),L=[];window.writes=[];window.fail=false;
+const snap=()=>({metadata:{fromCache:false},docs:Object.entries(rd()).map(([id,b])=>({id,exists:true,data:()=>Object.freeze(b)}))});window.fire=()=>L.forEach(f=>f(snap()));
+const doc=id=>({set:async b=>{if(window.fail)throw{code:'unavailable'};const d=rd();d[id]=JSON.parse(JSON.stringify(b));wr(d);writes.push(id);fire()},delete:async()=>{const d=rd();delete d[id];wr(d);writes.push('-'+id);fire()}});
+window.claude={use:async n=>{if(n==='user')return{id:async()=>'u1'};if(n==='downloads')return{save:async x=>{window.dl=x}};if(n==='db')return{collection:p=>{window.path=p;return{doc,onSnapshot:f=>{L.push(f);f({metadata:{fromCache:true},docs:[]});setTimeout(()=>f(snap()),SLOW);return()=>{}}}}};return null}}})();"""
+res = []
+def ok(c, m): res.append(c); print('PASS' if c else 'FAIL', m)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    def page(ctx, slow=300, fake=True):
+        pg = ctx.new_page(); pg.errs = []
+        pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('requestfailed', lambda r: pg.errs.append('failed ' + r.url))
+        if fake: pg.add_init_script(FAKE.replace('SLOW', str(slow)))
+        pg.goto('http://localhost:8766/'); return pg
+    ctx = b.new_context(viewport={'width': 390, 'height': 780}, device_scale_factor=2)
+    pg = page(ctx)
+    pg.get_by_text('Welcome to FormFlow').wait_for()
+    ok(pg.evaluate('writes.length') == 0, 'nothing written on load')
+    pg.get_by_placeholder('Name (optional)').fill('Test'); pg.screenshot(path=out / '1.png')
+    pg.get_by_text('Get started').click(); pg.get_by_text('Schedule', exact=True).last.click()
+    day = pg.evaluate("['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][(new Date().getDay()+6)%7]")
+    pg.get_by_text('+ Add exercise to').click(); pg.get_by_placeholder('Search exercises').fill('curl'); pg.get_by_text('Dumbbell biceps curl').click()
+    i = pg.locator('input[inputmode="decimal"]'); i.nth(0).fill('50'); i.nth(1).fill('3'); time.sleep(.3); pg.get_by_text('Add to 1 day').click()
+    pg.get_by_text('Today', exact=True).last.click(); time.sleep(.4); pg.screenshot(path=out / '2.png')
+    ok(pg.get_by_text('Dumbbell biceps curl').count() > 0, 'curl shows on ' + day)
+    pg.get_by_text('Use suggestion').last.click(); time.sleep(.3)
+    n0 = pg.evaluate("localStorage.getItem('formflow:session')")
+    print(pg.locator('body').inner_text()[:900])
+    pg.screenshot(path=out / '3.png')
+    ok('weightKg' in n0, 'workout in progress is kept')
+    pg.get_by_text('Exercises', exact=True).last.click(); pg.get_by_text('Barbell back squat').first.click(); time.sleep(7)
+    ok(pg.frames[-1].url.find('player.html#barbell_squat~embed') > 0, 'demo opens in its own file'); pg.screenshot(path=out / '4.png')
+    pg.get_by_text('Today', exact=True).last.click(); time.sleep(.3)
+    ok(pg.get_by_text('Save workout').count() + pg.get_by_text('Finish').count() > 0 and pg.evaluate("localStorage.getItem('formflow:session')") == n0, 'sets survive opening a demo')
+    pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path=out / '5.png')
+    # a second device sees the same plan and changes arrive live
+    p2 = page(ctx); p2.get_by_text('Dumbbell biceps curl').first.wait_for(); ok(True, 'second page loads the saved plan')
+    pg.evaluate("""()=>{const d=JSON.parse(localStorage.fakedb),k=Object.keys(d).find(x=>x.startsWith('plan-'));const id='zzzzzzzz'+Date.now().toString(36);d['plan-'+id]={...d[k],id,exerciseId:'plank'};localStorage.fakedb=JSON.stringify(d);fire()}"""); time.sleep(.4)
+    ok(pg.get_by_text('plank', exact=False).count() > 0, 'change from another device appears')
+    # failed save
+    pg.evaluate('window.fail=true'); pg.get_by_text('Profile', exact=True).last.click(); pg.get_by_placeholder('Name (optional)').fill('Test2'); pg.get_by_text('Save profile').click(); time.sleep(.6)
+    ok(pg.get_by_text('Not saved yet').count() == 1, 'failed save is shown'); pg.screenshot(path=out / '6.png'); pg.get_by_text('OK', exact=True).click()
+    pg.evaluate('window.fail=false'); time.sleep(7)
+    ok(pg.get_by_text('Not saved yet').count() == 0 and 'Test2' in pg.evaluate('localStorage.fakedb'), 'it retries and saves')
+    pg.get_by_text('Export (JSON)').click(); time.sleep(.4); ok('biceps_curl' in (pg.evaluate('window.dl&&dl.data') or ''), 'export works')
+    pg.get_by_text('Erase all').click(); time.sleep(.3); pg.screenshot(path=out / '7.png'); pg.get_by_text('Cancel').click(); ok('Test2' in pg.evaluate('localStorage.fakedb'), 'cancel keeps data')
+    pg.get_by_text('Erase all').click(); pg.get_by_text('Erase', exact=True).click(); time.sleep(1); ok(pg.evaluate('localStorage.fakedb') == '{}', 'erase clears everything'); pg.get_by_text('Welcome to FormFlow').wait_for()
+    ok(pg.errs == [], f'no page errors {pg.errs[:3]}')
+    c3 = b.new_context(viewport={'width': 1200, 'height': 800}); p3 = page(c3, 12500); p3.get_by_text('slow to load').wait_for(timeout=12000); p3.screenshot(path=out / '8.png'); p3.get_by_text('Welcome to FormFlow').wait_for(timeout=6000); ok(True, 'slow data still arrives'); p3.screenshot(path=out / '9.png')
+    c4 = b.new_context(); p4 = page(c4, fake=False); p4.get_by_text('Saved in this browser only').first.wait_for(); ok(True, 'works without an account'); b.close()
+print('all passed' if all(res) else 'SOME FAILED')

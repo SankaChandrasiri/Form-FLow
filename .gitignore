@@ -16,3 +16,4 @@ npm-debug.*
 tools/figure/bp3d/
 tools/figure/*.pkl
 __pycache__/
+public/player.html

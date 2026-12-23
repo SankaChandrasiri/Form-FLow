@@ -1,10 +1,11 @@
 // Today's workout: each scheduled exercise with its suggestion, and set-by-set logging.
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { byId } from '../data/exercises';
 import { suggest } from '../logic/suggest';
 import type { ExerciseLog, PlanItem, SetLog, Suggestion } from '../logic/types';
+import { notify } from '../notify';
 import { useStore } from '../store';
 import { C, DAYS, isoDate, todayIdx, uid } from '../theme';
 import { Btn, Card, H1, H2, NumField, Row, Sub } from '../components/ui';
@@ -16,7 +17,7 @@ export default function TodayScreen({ openExercise, goSchedule }: { openExercise
   const store = useStore();
   const [day, setDay] = useState(todayIdx());
   const items = store.plan.filter(p => p.day === day);
-  const [sessions, setSessions] = useState<Record<string, SetLog[]>>({});
+  const { session: sessions, setSession: setSessions } = store;
   const date = isoDate();
   const doneToday = new Set(store.logs.filter(l => l.date === date).map(l => l.exerciseId));
 
@@ -42,10 +43,10 @@ export default function TodayScreen({ openExercise, goSchedule }: { openExercise
       id: uid(), exerciseId: it.exerciseId, date, sets: sessions[it.id].filter(x => x.done),
       target: { reps: sessions[it.id][0]?.reps, holdSec: sessions[it.id][0]?.holdSec, weightKg: sessions[it.id][0]?.weightKg },
     }));
-    if (!logs.length) { Alert.alert('Nothing to save', 'Tick off at least one set first.'); return; }
+    if (!logs.length) { notify('Nothing to save', 'Tick off at least one set first.'); return; }
     store.addLogs(logs); setSessions({});
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    Alert.alert('Workout saved', `${logs.length} exercise${logs.length > 1 ? 's' : ''} logged. Next suggestions are updated.`);
+    notify('Workout saved', `${logs.length} exercise${logs.length > 1 ? 's' : ''} logged. Next suggestions are updated.`);
   };
 
   return (
