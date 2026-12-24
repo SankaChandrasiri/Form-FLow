@@ -2,44 +2,48 @@ APP NAME (up to 30 characters)
 FormFlow: 3D Workout Planner
 
 SHORT DESCRIPTION (up to 80 characters)
-Plan workouts, log sets and learn each exercise on a 3D muscle figure.
+Plan workouts, learn 241 exercises in 3D and see your muscle heat map.
 
 FULL DESCRIPTION (up to 4000 characters)
-FormFlow helps you plan your training, log each set and see how every exercise should look, on a 3D muscle figure you can turn with your finger.
+FormFlow plans your training week, shows every exercise on a 3D muscle body, and logs each set with one tap.
 
 FormFlow is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Ask a doctor or other health professional for medical advice, and before you start training if you have a medical condition or an injury.
 
 LEARN EACH EXERCISE IN 3D
-• 241 exercises: gym, calisthenics, yoga and stretching
+• 241 exercises: gym, dumbbells, calisthenics, yoga, stretching and warm-ups
 • Turn, zoom, slow down, or pause at each phase of the movement
-• The working muscles light up, on a male or female figure
-• Front and back muscle charts for every exercise
-• Short steps and common mistakes
+• The working muscles light up, on a male or female figure, in 3D or as a 2D drawing
+• Short steps and common mistakes for every exercise
 
-PLAN YOUR WEEK
-• Add exercises to any day with your own weight, sets, repetitions and effort
-• See the whole week at a glance, with a picture of each exercise
+GET A WEEK PLANNED FOR YOU
+• Say where you train, what equipment you have, your goal, days and time
+• The plan fits your level and leaves out exercises that load your sore areas hard
+• Swap, remove or shuffle exercises, or build your own week by hand
+
+WARM UP WITH A GUIDE
+• A short warm-up matched to the day's muscles, with a timer and 3D demo
+• Lighter practice sets before heavy lifts
 
 LOG WITHOUT FUSS
 • One exercise at a time, with one button per set
 • Your numbers from last time beside every set
 • A rest timer that starts by itself
-• Your unfinished workout is kept if you close the app
+
+SEE YOUR MUSCLE HEAT MAP
+• Which muscles you trained in the last 3, 7 or 30 days, from the front and the back
+• Tap a muscle to see what trained it, or what to try next
+• Estimated one-rep max for your lifts, and a note when you reach a new best
 
 SENSIBLE SUGGESTIONS
 • Weight and intensity suggestions based on what you log, each with a short reason
-• A warning when a weight looks unusually heavy
 • Your own numbers always come first
-
-SEE YOUR PROGRESS
-• Weekly sets for each muscle
-• Estimated one-rep max for your lifts
-• A note when you reach a new best
 
 PRIVATE
 • No account, no ads and no tracking
-• Your data stays on your phone
+• Your data stays on your phone, and the app works offline
 • Export or erase everything at any time
+
+Six colour themes, light and dark.
 
 3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Modified.
 
@@ -47,16 +51,19 @@ CATEGORY: Health & Fitness
 TAGS: choose from the list Google offers, for example Workout, Fitness, Exercise planner
 CONTACT EMAIL: [SUPPORT EMAIL]
 PRIVACY POLICY: [YOUR PRIVACY POLICY LINK]
+VIDEO: [YOUR YOUTUBE LINK]
 
 PICTURE DESCRIPTIONS (alt text, up to 140 characters)
 Icon: Blue letter F with an orange wave as its middle bar
-Feature graphic: FormFlow logo beside a 3D muscle figure doing a barbell squat, with the thighs in orange
+Feature graphic: FormFlow logo beside a muscle body from the front and back with the main muscles in red and orange
 1-demo: 3D muscle figure at the bottom of a barbell squat with the working muscles in orange
-2-set: Workout screen with set 1 ticked, set 2 open and the rest timer at 2:30
-3-muscles: Front and back muscle charts for the squat, with main and helping muscles listed
-4-today: Today screen with three planned exercises and a Start workout button
-5-week: Weekly schedule with a picture of each planned exercise
-6-progress: Bars showing the weekly sets for each muscle
+2-heat: Muscle heat map of the last 7 days, front and back, from pale to red
+3-plan: A planned full-body day with a warm-up and a Swap button beside each exercise
+4-muscles: Front and back body with the squat's main and helping muscles coloured and listed
+5-set: Workout screen with set 1 ticked, set 2 open and the rest timer running
+6-warm: Guided warm-up with a 3D figure and a countdown
+7-library: Exercise list with search and filters for muscles and equipment
+8-today: Today screen with four exercises, their muscles on a body, and a Start workout button
 
-RELEASE NOTES (first version)
-First version: 241 exercises in 3D, a weekly planner, set logging with a rest timer, and progress charts.
+RELEASE NOTES (first version, up to 500 characters)
+First version: 241 exercises in 3D, a plan maker for gym or home, guided warm-ups, set logging with a rest timer, a muscle heat map and six colour themes.

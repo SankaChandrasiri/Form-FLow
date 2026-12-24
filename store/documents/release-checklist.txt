@@ -1,0 +1,22 @@
+BEFORE THE FIRST UPLOAD
+[ ] Name decided (FormFlow is a registered US trademark for form software)
+[ ] The app opens and runs well on my own phone (install the APK)
+[ ] A coach has checked the exercise steps and mistakes
+[ ] BodyParts3D publisher confirmed that CC BY 4.0 covers release 3.0 (letter-to-bodyparts3d.txt)
+[ ] Signing key made and saved in two private places; the four GitHub secrets are set
+[ ] The build summary does not say "debug key"
+[ ] Privacy policy page is online and has no [ ] marks left
+
+IN PLAY CONSOLE
+[ ] Account and phone verified
+[ ] Every App content form is finished
+[ ] Name, descriptions, icon, feature graphic, 8 phone pictures, 6 tablet pictures, alt texts
+[ ] YouTube video link (public or unlisted, ads off)
+[ ] Internal test: I installed the app from Google Play
+[ ] Closed test: 12 or more testers opted in for 14 days in a row
+[ ] Feedback log filled in, and at least one update released
+[ ] Applied for production
+
+AFTER APPROVAL
+[ ] Production release with the tested .aab, countries chosen, 20% first
+[ ] Checked crashes and reviews daily for one week, then 100%

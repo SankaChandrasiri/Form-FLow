@@ -31,9 +31,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f5;font-family:-a
 button{font:inherit;font-size:12px;font-weight:650;color:#23314d;background:#fff;border:1px solid #d3dae4;border-radius:14px;padding:5px 9px;min-width:30px;box-shadow:0 1px 2px #0000000d}
 button.on{background:#1a1b1e;border-color:#1a1b1e;color:#fff}
 #play{min-width:44px}#next{background:#e8432e;border-color:#e8432e;color:#fff}
-.dark{background:#151515}.dark #phase{color:#b1afab}.dark #cue{background:#f3f2f0;color:#151515}.dark #cue.work{background:#ff6b3a;color:#1c0a03}
-.dark button{background:#2c2c2e;border-color:#3a3a3d;color:#f3f2f0}.dark button.on{background:#f3f2f0;border-color:#f3f2f0;color:#151515}
-.blue{background:#fff}.blue #cue,.blue button.on{background:#1f4fbf;border-color:#1f4fbf}.blue #cue.work{background:#c93a12}
+.dark{background:var(--bg,#151515)}.dark #phase{color:#b1afab}.dark #cue{background:var(--on,#f3f2f0);color:var(--ont,#151515)}.dark #cue.work{background:#ff6b3a;color:#1c0a03}
+.dark button{background:#ffffff1c;border-color:#ffffff2e;color:#f3f4f6}.dark button.on{background:var(--on,#f3f2f0);border-color:var(--on,#f3f2f0);color:var(--ont,#151515)}
+.blue{background:var(--bg,#fff)}.blue #cue,.blue button.on{background:var(--on,#1f4fbf);border-color:var(--on,#1f4fbf)}.blue #cue.work{background:#c93a12}
 .sep{width:1px;background:#d3dae4;margin:0 2px}
 `;
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FormFlow 3D</title><style>${css}</style></head><body>

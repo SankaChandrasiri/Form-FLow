@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, TextInput } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import type { Level, Profile } from '../logic/types';
 import { exportText, notify } from '../notify';
 import { useStore } from '../store';
-import { C } from '../theme';
+import { C, THEME_LABEL, themeName, THEMES, type ThemeName } from '../theme';
+import { Tap } from '../motion';
 import { Btn, Card, Chip, H2, NumField, Row, Sub, Top } from '../components/ui';
 
 const WHERE = {
@@ -13,9 +14,9 @@ const WHERE = {
 };
 
 const PRIVACY = {
-  device: 'Your name, age, body weight, schedule and workouts are stored on this phone. The developer never receives them. If your phone backs up apps, your own backup may include them.',
-  account: 'Your name, age, body weight, schedule and workouts are saved in your private space on claude.ai. The developer does not receive them.',
-  browser: 'Your name, age, body weight, schedule and workouts stay in this browser. The developer never receives them.',
+  device: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are stored on this phone. The developer never receives them. If your phone backs up apps, your own backup may include them.',
+  account: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are saved in your private space on claude.ai. The developer does not receive them.',
+  browser: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts stay in this browser. The developer never receives them.',
 };
 
 export function ProfileForm({ initial, onSave, cta }: { initial: Profile; onSave(p: Profile): void; cta: string }) {
@@ -53,8 +54,18 @@ export default function ProfileScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
       <Top title="Profile" />
-      <ProfileForm initial={store.profile} cta="Save profile" onSave={p => { store.setProfile(p); notify('Saved'); }} />
+      <ProfileForm initial={store.profile} cta="Save profile" onSave={p => { store.setProfile({ ...p, theme: store.profile.theme }); notify('Saved'); }} />
       <Card style={{ marginTop: 16 }}>
+        <H2>Colour theme</H2>
+        {(Object.keys(THEMES) as ThemeName[]).map(k => { const t = THEMES[k], on = k === themeName; return (
+          <Tap key={k} to={0.985} accessibilityState={{ selected: on }} onPress={() => store.setProfile({ ...store.profile, theme: k })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 14, paddingHorizontal: 10, marginTop: 6, borderWidth: 2, borderColor: on ? C.accent : 'transparent', backgroundColor: on ? C.card2 : 'transparent' }}>
+            <View style={{ width: 62, height: 40, borderRadius: 10, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: C.line }}>{[t.head, t.bg, t.accent, t.fill].map((c, i) => <View key={i} style={{ flex: 1, backgroundColor: c }} />)}</View>
+            <View style={{ flex: 1 }}><Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{THEME_LABEL[k][0]}</Text><Sub>{THEME_LABEL[k][1]}</Sub></View>
+            {on ? <Text style={{ color: C.accent, fontSize: 18, fontWeight: '800' }}>✓</Text> : null}
+          </Tap>); })}
+      </Card>
+      <Card>
         <H2>Your data</H2>
         <Sub>{WHERE[store.where]} Export a copy any time.</Sub>
         <Row style={{ marginTop: 10 }}>

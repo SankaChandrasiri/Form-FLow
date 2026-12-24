@@ -6,11 +6,11 @@ Hi! I made an exercise app called FormFlow. Google needs 12 people to test it fo
 It costs nothing, has no ads, and your data stays on your phone. Thank you!
 
 SMALL TASKS (send one every two or three days)
-Day 1: Open the app, fill in your profile and add two exercises to your schedule.
+Day 1: Open the app, press Build my plan and make a week for yourself.
 Day 3: Open a 3D demo, turn the figure and try Learn mode.
-Day 5: Start a workout, tick your sets and use the rest timer.
+Day 5: Start a workout, follow the warm-up, tick your sets and use the rest timer.
 Day 8: Do a second workout. Were last time's numbers right?
-Day 11: Look at Progress. Is anything hard to understand?
+Day 11: Open Progress and tap muscles on the heat map. Then try another colour theme in Profile.
 Day 13: Answer the feedback questions.
 
 FEEDBACK QUESTIONS (make them a Google Form)

@@ -1,0 +1,14 @@
+Find the address on the "Contact" page of https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ and send it from your own email.
+
+Subject: Licence of BodyParts3D release 3.0 meshes in a mobile app
+
+Dear Life Science Database Archive team,
+
+Thank you for making BodyParts3D available. I am building FormFlow, a mobile app that shows people which muscles each exercise uses, and its 3D figure is made from your release 3.0 meshes (BodyParts3D_3.0_obj_95). I have simplified, joined and reshaped them.
+
+Your licence page now names CC Attribution 4.0 International. Because release 3.0 is older, I would like to be sure before the app is published: does CC BY 4.0 also cover the release 3.0 files, including use in a free app that may later have paid features?
+
+The app shows this credit: "BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International. Modified." Please tell me if you would like different wording.
+
+With kind regards,
+[YOUR NAME]

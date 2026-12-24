@@ -79,7 +79,7 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
           {items.map((o, n) => {
             const s = n === index ? sets : session.sets[o.id] ?? [];
-            return <View key={o.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.head === C.bg ? C.card2 : '#ffffff33', overflow: 'hidden' }}><Grow value={s.length ? s.filter(x => x.done).length / s.length : 0} color={C.head === C.bg ? C.accent : C.onHead} radius={3} /></View>;
+            return <View key={o.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.headTrack, overflow: 'hidden' }}><Grow value={s.length ? s.filter(x => x.done).length / s.length : 0} color={C.headBar} radius={3} /></View>;
           })}
         </View>
       </View>
@@ -122,7 +122,7 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
                         {ex.mode === 'weighted' && <NumField label="kg" value={s.weightKg} onChange={v => upd(i, { weightKg: v })} step={ex.region === 'lower' ? 2.5 : 1} decimals={1} />}
                         {hold ? <NumField label="seconds" value={s.holdSec} onChange={v => upd(i, { holdSec: v })} step={5} /> : <NumField label={ex.perSide ? 'reps per side' : 'reps'} value={s.reps} onChange={v => upd(i, { reps: v })} />}
                       </Row>
-                      <Btn title={s.done ? 'Save set' : 'Set done'} onPress={() => (s.done ? setOpen(null) : tick(i))} />
+                      <Btn title={s.done ? 'Save set' : 'Set done'} kind="hero" onPress={() => (s.done ? setOpen(null) : tick(i))} />
                     </View>
                   </Enter>
                 );

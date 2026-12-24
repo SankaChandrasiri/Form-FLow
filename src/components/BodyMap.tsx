@@ -6,8 +6,8 @@ import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg
 import type { MuscleId } from '../data/exercises';
 import { CHART, PINS } from '../data/figures.generated';
 import { useStore } from '../store';
+import { C } from '../theme';
 
-export const STAGE = { bg: '#0f1b3a', edge: '#0a1229', text: '#ffffff', sub: '#a9b7dc', line: '#26365f', chip: '#1c2b54' };
 const LOW = '#f0a47c', HIGH = '#e2402f', NONE = '#cfd6e4';
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const blend = (a: string, b: string, t: number) => '#' + hex(a).map((x, i) => Math.round(x + (hex(b)[i] - x) * t).toString(16).padStart(2, '0')).join('');
@@ -42,15 +42,15 @@ export default function BodyMap({ levels, picked, onPick, label, height, plain }
   );
   if (plain) return body;
   return (
-    <View style={{ backgroundColor: STAGE.bg, borderRadius: 20, overflow: 'hidden', paddingTop: 18, paddingBottom: 12, paddingHorizontal: 12 }}>
+    <View style={{ backgroundColor: C.stageBg, borderRadius: 20, overflow: 'hidden', paddingTop: 18, paddingBottom: 12, paddingHorizontal: 12 }}>
       <Svg style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <Defs><RadialGradient id="g" cx="50%" cy="40%" rx="75%" ry="62%"><Stop offset="0" stopColor="#2b4688" /><Stop offset="0.55" stopColor="#172750" /><Stop offset="1" stopColor={STAGE.edge} /></RadialGradient>
+        <Defs><RadialGradient id="g" cx="50%" cy="40%" rx="75%" ry="62%"><Stop offset="0" stopColor={C.stageGlow} /><Stop offset="0.55" stopColor={C.stageMid} /><Stop offset="1" stopColor={C.stageEdge} /></RadialGradient>
           <RadialGradient id="f" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor="#000" stopOpacity="0.45" /><Stop offset="1" stopColor="#000" stopOpacity="0" /></RadialGradient></Defs>
         <Rect x="0" y="0" width="100" height="100" fill="url(#g)" /><Ellipse cx="27" cy="91" rx="19" ry="2.4" fill="url(#f)" /><Ellipse cx="73" cy="91" rx="19" ry="2.4" fill="url(#f)" />
       </Svg>
       {body}
       <View style={{ flexDirection: 'row', maxWidth: 400, width: '100%', alignSelf: 'center', marginTop: 6 }}>
-        {['Front', 'Back'].map(t => <Text key={t} style={{ flex: 1, textAlign: 'center', color: STAGE.sub, fontSize: 13, fontWeight: '600' }}>{t}</Text>)}
+        {['Front', 'Back'].map(t => <Text key={t} style={{ flex: 1, textAlign: 'center', color: C.stageSub, fontSize: 13, fontWeight: '600' }}>{t}</Text>)}
       </View>
     </View>
   );

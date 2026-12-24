@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import html from '../anim/playerHtml.generated';
-import { C } from '../theme';
+import { C, playerSkin } from '../theme';
 import { useStore } from '../store';
 
 export default function Player3D({ exerciseId, height = 440 }: { exerciseId: string; height?: number }) {
@@ -23,7 +23,7 @@ export default function Player3D({ exerciseId, height = 440 }: { exerciseId: str
         ref={ref}
         originWhitelist={['*']}
         source={{ html }}
-        injectedJavaScriptBeforeContentLoaded={`window.__EXERCISE__=${JSON.stringify(first.current)};window.__EMBED__=true;window.__SEX__=${JSON.stringify(firstSex.current)};window.__STAGE__=${JSON.stringify(C.stage)};true;`}
+        injectedJavaScriptBeforeContentLoaded={`window.__EXERCISE__=${JSON.stringify(first.current)};window.__EMBED__=true;window.__SEX__=${JSON.stringify(firstSex.current)};window.__STAGE__=${JSON.stringify(C.stage)};window.__SKIN__=${JSON.stringify(playerSkin())};true;`}
         style={{ backgroundColor: C.bg }}
         scrollEnabled={false}
         bounces={false}

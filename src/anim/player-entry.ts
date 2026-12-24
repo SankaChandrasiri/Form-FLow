@@ -95,8 +95,12 @@ document.addEventListener('message', onMsg as any);
 // the web page passes its options after the exercise id: #barbell_squat~embed~female
 const [hashId, ...opts] = decodeURIComponent(location.hash.slice(1)).split('~');
 if (opts.includes('embed')) (window as any).__EMBED__ = true;
-const stage = ['dark', 'blue'].find(s => opts.includes(s) || (window as any).__STAGE__ === s) as 'dark' | 'blue' | undefined;
-if (stage) { document.body.classList.add(stage); player.setStage(stage); }
+// the app's theme: skin-<background>-<chosen button>-<its text>
+const skin = (opts.find(o => o.startsWith('skin-')) ?? (window as any).__SKIN__ ?? '').split('-');
+if (skin.length === 4) {
+  const dark = opts.includes('dark') || (window as any).__STAGE__ === 'dark'; document.body.classList.add(dark ? 'dark' : 'blue'); player.setStage(dark ? 'dark' : 'blue', '#' + skin[1]);
+  ['--bg', '--on', '--ont'].forEach((k, i) => document.body.style.setProperty(k, '#' + skin[i + 1]));
+}
 if (opts.includes('female') || (window as any).__SEX__ === 'female') { player.setSex('female'); }
 if ((window as any).__MODE__ === '2d') player.mode = '2d';
 $('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female';

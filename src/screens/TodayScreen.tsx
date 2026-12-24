@@ -3,7 +3,7 @@ import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { byId, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 import { minutes, weekDone } from '../logic/workout';
-import BodyMap, { STAGE } from '../components/BodyMap';
+import BodyMap from '../components/BodyMap';
 import { ExercisePic } from '../components/MuscleMap';
 import { Btn, Card, DayRow, H2, Row, Sub, Top } from '../components/ui';
 import { Enter, Grow, Tap } from '../motion';
@@ -34,8 +34,8 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
             <Text style={{ color: C.onHead, fontSize: 14, fontWeight: '600', marginBottom: 6 }}>
               {week.done >= week.goal ? 'This week is complete' : `${week.done} of ${week.goal} workouts done this week`}
             </Text>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: week.goal, now: Math.min(week.done, week.goal) }} style={{ height: 8, borderRadius: 4, backgroundColor: C.head === C.bg ? C.card2 : '#ffffff33', overflow: 'hidden' }}>
-              <Grow value={Math.min(1, week.done / week.goal)} color={C.head === C.bg ? C.accent : C.onHead} />
+            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: week.goal, now: Math.min(week.done, week.goal) }} style={{ height: 8, borderRadius: 4, backgroundColor: C.headTrack, overflow: 'hidden' }}>
+              <Grow value={Math.min(1, week.done / week.goal)} color={C.headBar} />
             </View>
           </View>
         )}
@@ -46,23 +46,23 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
           <Card>
             <H2>{store.plan.length ? 'Rest day' : 'Start with a plan'}</H2>
             <Sub style={{ marginBottom: 14 }}>{store.plan.length ? `Nothing planned for ${DAYS[day]}. Rest is when muscles recover.` : 'Answer a few questions about your equipment, body and goals, and get a full week with warm-ups.'}</Sub>
-            {store.plan.length ? null : <View style={{ marginBottom: 10 }}><Btn title="Build my plan" onPress={makePlan} /></View>}
+            {store.plan.length ? null : <View style={{ marginBottom: 10 }}><Btn title="Build my plan" kind="hero" onPress={makePlan} /></View>}
             <Btn title={store.plan.length ? 'Plan a workout' : 'Choose exercises myself'} onPress={goSchedule} kind="ghost" />
           </Card>
         </Enter>
       ) : (
         <Enter key={'w' + day}>
-          <View style={{ backgroundColor: STAGE.bg, borderRadius: 20, padding: 18, marginBottom: 12 }}>
+          <View style={{ backgroundColor: C.stageBg, borderRadius: 20, padding: 18, marginBottom: 12 }}>
             <Row style={{ gap: 14 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: STAGE.text, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}`}</Text>
-                <Text style={{ color: STAGE.sub, fontSize: 15, marginTop: 2 }}>About {minutes(list, store.profile.prefs)} min</Text>
-                <Text style={{ color: STAGE.text, fontSize: 15, lineHeight: 22, marginTop: 10 }}>{[...new Set(list.flatMap(l => l.ex.primary))].slice(0, 4).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join('\n')}</Text>
+                <Text style={{ color: C.stageText, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}`}</Text>
+                <Text style={{ color: C.stageSub, fontSize: 15, marginTop: 2 }}>About {minutes(list, store.profile.prefs)} min</Text>
+                <Text style={{ color: C.stageText, fontSize: 15, lineHeight: 22, marginTop: 10 }}>{[...new Set(list.flatMap(l => l.ex.primary))].slice(0, 4).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join('\n')}</Text>
               </View>
               <BodyMap plain height={186} levels={work} label="Muscles in this workout" />
             </Row>
             <View style={{ height: 14 }} />
-            <Btn title={running ? 'Continue workout' : allDone ? 'Do it again' : 'Start workout'} kind={allDone && !running ? 'ghost' : 'primary'} onPress={() => startWorkout(day)} />
+            <Btn title={running ? 'Continue workout' : allDone ? 'Do it again' : 'Start workout'} kind={allDone && !running ? 'ghost' : 'hero'} onPress={() => startWorkout(day)} />
           </View>
         </Enter>
       )}

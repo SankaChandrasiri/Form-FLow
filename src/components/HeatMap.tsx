@@ -7,7 +7,7 @@ import { allowed, DEFAULT_PREFS } from '../logic/planner';
 import { Enter, Grow, Tap } from '../motion';
 import { useStore } from '../store';
 import { C, isoDate } from '../theme';
-import BodyMap, { heatColor, STAGE } from './BodyMap';
+import BodyMap, { heatColor } from './BodyMap';
 import { ExercisePic } from './MuscleMap';
 import { Sub } from './ui';
 
@@ -35,16 +35,16 @@ export default function HeatMap({ openExercise }: { openExercise(id: string): vo
       </View>
 
       {one ? (
-        <Enter key={one} y={8} ms={220} style={{ marginTop: 14, borderRadius: 16, padding: 16, backgroundColor: STAGE.bg }}>
+        <Enter key={one} y={8} ms={220} style={{ marginTop: 14, borderRadius: 16, padding: 16, backgroundColor: C.stageBg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: '#fff', fontSize: 20, fontWeight: '800' }}>{short(one)}</Text>
-            <Tap accessibilityLabel="Close" onPress={() => setOne(null)} style={{ width: 44, height: 44, marginRight: -10, marginTop: -8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: STAGE.sub, fontSize: 22 }}>×</Text></Tap>
+            <Text style={{ flex: 1, color: C.stageText, fontSize: 20, fontWeight: '800' }}>{short(one)}</Text>
+            <Tap accessibilityLabel="Close" onPress={() => setOne(null)} style={{ width: 44, height: 44, marginRight: -10, marginTop: -8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.stageSub, fontSize: 22 }}>×</Text></Tap>
           </View>
-          <Text style={{ color: STAGE.sub, fontSize: 15, lineHeight: 21 }}>{sel?.sets ? `${num(sel.sets)} sets in ${days} days. ` : `Not trained in the last ${days} days. `}{sel?.last ? `Last trained ${agoText(daysAgo(sel.last, today))}.` : ''}</Text>
+          <Text style={{ color: C.stageSub, fontSize: 15, lineHeight: 21 }}>{sel?.sets ? `${num(sel.sets)} sets in ${days} days. ` : `Not trained in the last ${days} days. `}{sel?.last ? `Last trained ${agoText(daysAgo(sel.last, today))}.` : ''}</Text>
           {(sel?.from.length ? sel.from.slice(0, 3).map(f => byId(f.id)!) : ideas).map((e, i) => (
             <Tap key={e.id} onPress={() => openExercise(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: i ? 8 : 12 }}>
-              <ExercisePic id={e.id} size={48} /><Text style={{ flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' }}>{e.name}</Text>
-              <Text style={{ color: STAGE.sub, fontSize: 14 }}>{sel?.from.length ? `${num(sel.from[i].sets)} sets` : 'Try it'}</Text>
+              <ExercisePic id={e.id} size={48} /><Text style={{ flex: 1, color: C.stageText, fontSize: 15, fontWeight: '700' }}>{e.name}</Text>
+              <Text style={{ color: C.stageSub, fontSize: 14 }}>{sel?.from.length ? `${num(sel.from[i].sets)} sets` : 'Try it'}</Text>
             </Tap>
           ))}
         </Enter>

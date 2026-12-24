@@ -7,6 +7,8 @@ export interface Profile {
   age: number | null;
   /** which 3D figure demonstrates the exercises */
   figure?: 'male' | 'female';
+  /** colour theme (src/theme.ts) */
+  theme?: string;
   /** optional; only makes first upper- and lower-body weights lighter for women */
   sex?: 'female' | 'male';
   /** answers given to the plan maker */

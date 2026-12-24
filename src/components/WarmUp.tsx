@@ -42,7 +42,7 @@ export default function WarmUp({ steps, onDone, onBack }: { steps: WarmStep[]; o
           </Enter>
         ))}
       </ScrollView>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line }}><Btn title="Start warm-up" onPress={() => go(0)} /></View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line }}><Btn title="Start warm-up" kind="hero" onPress={() => go(0)} /></View>
     </View>
   );
   const s = steps[i], ex = byId(s.exerciseId)!, sec = Math.ceil(ms / 1000);
@@ -51,7 +51,7 @@ export default function WarmUp({ steps, onDone, onBack }: { steps: WarmStep[]; o
       {head(`Move ${i + 1} of ${steps.length}`)}
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
         <Player3D exerciseId={s.exerciseId} height={360} />
-        <View style={{ height: 6, backgroundColor: C.card2 }}><View style={{ height: 6, width: `${100 * (1 - ms / (s.seconds * 1000))}%`, backgroundColor: C.accent }} /></View>
+        <View style={{ height: 6, backgroundColor: C.card2 }}><View style={{ height: 6, width: `${100 * (1 - ms / (s.seconds * 1000))}%`, backgroundColor: C.fill }} /></View>
         <Row style={{ padding: 16, alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 23, fontWeight: '800', letterSpacing: -0.4 }}>{ex.name}</Text>

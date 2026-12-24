@@ -2,12 +2,15 @@
 
 Workout planner for **gym, calisthenics, yoga and stretching** on Android and iPhone.
 
-- **2D illustrated muscle demos (2D button)**: anatomy-poster style male and female figures (red-orange muscles with fibre lines, white tendons, grey mannequin head, blue sportswear), in **side and front view**, animated from the same rig. Targets glow; "Targets" mode greys the other muscles.
+- **2D view**: the same figure drawn in ink from the front, side or back.
 - **3D anatomical demos** for 241 exercises: real muscle anatomy, male and female, that you can rotate and zoom, play at 1×, ½× or ¼×, or step through phase by phase ("Learn"), with **Start** and **End** poses. Target muscles glow red (main) and orange (helpers).
-- **Muscles worked** front/back body map, check-mark technique cues and common mistakes on every exercise.
+- **Muscles worked** on a rendered front/back body: tap a muscle to see it alone. Check-mark technique cues and common mistakes on every exercise.
+- **Plan my week**: a week from your place, equipment, goal, days, time, level and sore areas, made on the phone (`src/logic/planner.ts`).
+- **Guided warm-up** matched to the day's muscles, and lighter sets before heavy lifts.
 - **Manual schedule**: add any exercise to any weekday with your own **weight (kg), sets, reps or hold time, and effort (RPE)**, e.g. *Biceps curl · 50 kg · 3 sets × 10*.
 - **Suggestions** for weight, reps and intensity from your own logs (double progression, ACSM 2–10% load steps, RPE adjustment for intermediate/advanced, stretch holds, deloads). Every suggestion says why, and your own numbers always come first.
-- **Progress**: weekly sets per muscle against the ≥10-set guideline, estimated 1-rep-max trend.
+- **Muscle heat map** for the last 3, 7 or 30 days, and estimated 1-rep-max trend.
+- **Six colour themes** (docs/COLOURS.md).
 - Works **offline**; all data stays on the phone (export as JSON from Profile).
 
 Builds work like **Money Book**: GitHub Actions makes the Android APK + AAB and the iPhone build. No Mac is needed.

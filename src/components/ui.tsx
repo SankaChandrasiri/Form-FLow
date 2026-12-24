@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { Tap } from '../motion';
-import { C } from '../theme';
+import { C, onTheme } from '../theme';
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => (
   <View style={[s.card, style]}>{children}</View>
@@ -19,13 +19,12 @@ export const Top = ({ title, sub, children }: { title: string; sub?: string; chi
 
 /** Mon to Sun in one row; the small line shows how many exercises are planned */
 export const DayRow = ({ labels, counts, done, day, onPick }: { labels: string[]; counts: number[]; done?: boolean[]; day: number; onPick(i: number): void }) => {
-  const field = C.head !== C.bg; // on a coloured header the chosen day turns white
   return (
     <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
       {labels.map((d, i) => {
-        const on = i === day; const ink = on ? (field ? C.head : C.onSel) : C.headSub;
+        const on = i === day; const ink = on ? C.headOnText : C.headSub;
         return (
-          <Pressable key={d} onPress={() => onPick(i)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: on ? (field ? C.onHead : C.sel) : field ? '#ffffff1f' : C.card2 }}>
+          <Pressable key={d} onPress={() => onPick(i)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: on ? C.headOn : C.headChip }}>
             <Text style={{ color: ink, fontWeight: '700', fontSize: 13 }}>{d}</Text>
             <Text style={{ color: ink, fontSize: 11.5 }}>{done?.[i] ? '✓' : counts[i] || '–'}</Text>
           </Pressable>
@@ -37,11 +36,11 @@ export const DayRow = ({ labels, counts, done, day, onPick }: { labels: string[]
 export const H2 = ({ children }: { children: React.ReactNode }) => <Text style={s.h2}>{children}</Text>;
 export const Sub = ({ children, style }: { children: React.ReactNode; style?: object }) => <Text style={[s.sub, style]}>{children}</Text>;
 
-export function Btn({ title, onPress, kind = 'primary', small, disabled }: { title: string; onPress(): void; kind?: 'primary' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean }) {
+export function Btn({ title, onPress, kind = 'primary', small, disabled }: { title: string; onPress(): void; kind?: 'primary' | 'hero' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean }) {
   return (
     <Tap onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }}
-      style={[s.btn, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, small && s.btnSmall, disabled && { opacity: 0.5 }]}>
-      <Text style={[s.btnText, kind === 'ghost' && { color: C.text }, small && { fontSize: 14 }]}>{title}</Text>
+      style={[s.btn, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, kind === 'hero' && { backgroundColor: C.fill }, small && s.btnSmall, disabled && { opacity: 0.5 }]}>
+      <Text style={[s.btnText, kind === 'ghost' && { color: C.text }, kind === 'hero' && { color: C.onFill }, small && { fontSize: 14 }]}>{title}</Text>
     </Tap>
   );
 }
@@ -79,7 +78,7 @@ export const Row = ({ children, style }: { children: React.ReactNode; style?: Vi
   <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>{children}</View>
 );
 
-export const s = StyleSheet.create({
+const make = () => StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.line, marginBottom: 12 },
   top: { backgroundColor: C.head, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, marginBottom: C.head === C.bg ? 0 : 16 },
   h1: { color: C.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.6, marginBottom: 2 },
@@ -99,3 +98,5 @@ export const s = StyleSheet.create({
   stepTxt: { color: C.accent, fontSize: 24, fontWeight: '700' },
   input: { flex: 1, minWidth: 0, width: 10, color: C.text, fontSize: 19, fontWeight: '700', textAlign: 'center', paddingVertical: 6 },
 });
+export let s = make();
+onTheme(() => { s = make(); });

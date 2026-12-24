@@ -294,8 +294,8 @@ export class Player {
 
   floor!: THREE.Mesh;
   /** backdrop to match the app's theme */
-  setStage(k: 'dark' | 'blue') {
-    const c = k === 'dark' ? 0x151515 : 0xffffff;
+  setStage(k: 'dark' | 'blue', bg = k === 'dark' ? '#151515' : '#ffffff') {
+    const c = new THREE.Color(bg);
     this.ink.bg.set(c); this.ink.dark = k === 'dark';
     this.renderer.setClearColor(c); (this.scene.fog as THREE.Fog).color.set(c);
     (this.floor.material as THREE.ShadowMaterial).opacity = k === 'dark' ? 0.55 : 0.13;

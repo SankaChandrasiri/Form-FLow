@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
 import { Enter, Pop, useReduceMotion } from './src/motion';
-import { C, isoDate, todayIdx } from './src/theme';
+import { applyTheme, C, isoDate, themeName, todayIdx } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
 import { Logo } from './src/components/Logo';
 import { Icon } from './src/components/Icons';
@@ -28,9 +28,23 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'profile', label: 'Profile' },
 ];
 
+let lastTab: Tab = 'today';
+/** puts the chosen colours in place, then draws the app again with them */
+function Themed() {
+  applyTheme(useStore().profile.theme);
+  return (
+    <SafeAreaView key={themeName} style={{ flex: 1, backgroundColor: C.head }} edges={['top']}>
+      <StatusBar style={C.bar} />
+      <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: C.bg }}><Main /></View>
+      <NoticeHost />
+    </SafeAreaView>
+  );
+}
+
 function Main() {
   const store = useStore();
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, pickTab] = useState<Tab>(lastTab);
+  const setTab = (t: Tab) => { lastTab = t; pickTab(t); };
   const [today, setToday] = useState(todayIdx());
   const [working, setWorking] = useState(false);
   useReduceMotion(); // reads the phone's setting once, early
@@ -114,11 +128,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.head }} edges={['top']}>
-          <StatusBar style={C.bar} />
-          <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: C.bg }}><Main /></View>
-          <NoticeHost />
-        </SafeAreaView>
+        <Themed />
       </StoreProvider>
     </SafeAreaProvider>
   );

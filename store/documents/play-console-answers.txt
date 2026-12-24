@@ -1,0 +1,44 @@
+PLAY CONSOLE ANSWERS (they match how the app works today; check each one, because you sign them)
+
+CREATE APP
+App name: FormFlow: 3D Workout Planner
+Package name, if asked: lk.formflow.app (permanent after the first upload)
+Default language: English (United States) or English (United Kingdom)
+App or game: App
+Free or paid: Free
+
+APP CONTENT
+Privacy policy: your link from step 3 of the guide
+Ads: No
+App access: All functionality is available without special access (no sign-in)
+Target age: 13-15, 16-17, 18 and over. Not under 13
+Appeals to children: No
+News app: No
+Government app: No
+Financial features: My app doesn't provide any financial features
+Health apps: Activity and fitness. Not a medical device. No health research. It does not use Health Connect
+Advertising ID: No
+Data safety, "Does your app collect or share any of the required user data types?": No
+  Why: all data stays on the phone. Google's form counts data as collected only when it is sent off the device.
+  Change this answer before adding sign-in, online sync, ads, analytics or an online AI.
+
+CONTENT RATING QUESTIONNAIRE
+Category: all other app types (not a game, not social)
+Violence, fear, sexual content, bad language, drugs, gambling: No to all
+  If a question about nudity needs a note: "The 3D figure is an anatomical muscle model, like a school anatomy chart."
+Users can interact or share content: No
+Shares location: No
+Digital purchases: No
+
+STORE SETTINGS
+Type: App. Category: Health & Fitness
+
+APPLYING FOR PRODUCTION (write only what really happened in your test)
+How easy was it to find testers? They were [friends / colleagues / gym members]. It was [easy / hard] because [...].
+How did testers use the app? They tried [planning a week, 3D demos, warm-up, logging sets, heat map]. [They / They did not] use it like real users because [...].
+Feedback and how you collected it: A Google Form and [WhatsApp]. The main points were 1) [...] 2) [...] 3) [...].
+Who is the app for? People aged 13 and over who train at a gym, at home or outdoors and want to see correct technique.
+What value does it give? It shows 241 exercises on a 3D muscle body and combines planning, guided warm-ups, logging and a muscle heat map without an account.
+Expected installs in the first year: [your honest estimate]
+What did you change after the test? [version and change, from your feedback log]
+How do you know it is ready? [for example: no crashes in the last week, and every tester finished a workout]

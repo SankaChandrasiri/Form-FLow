@@ -67,7 +67,7 @@ export default function PlanMaker({ onExit, openExercise }: { onExit(day?: numbe
           <Tap onPress={() => onExit()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: C.onHead, fontSize: 16, fontWeight: '700' }}>Close</Text></Tap>
         </Row>
         <Text accessibilityRole="header" style={{ color: C.onHead, fontSize: 28, fontWeight: '800', letterSpacing: -0.6 }}>{titles[step]}</Text>
-        <View style={{ height: 6, borderRadius: 3, marginTop: 10, backgroundColor: C.head === C.bg ? C.card2 : '#ffffff33', overflow: 'hidden' }}><Grow value={(step + 1) / 4} color={C.head === C.bg ? C.accent : C.onHead} radius={3} /></View>
+        <View style={{ height: 6, borderRadius: 3, marginTop: 10, backgroundColor: C.headTrack, overflow: 'hidden' }}><Grow value={(step + 1) / 4} color={C.headBar} radius={3} /></View>
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
@@ -138,7 +138,7 @@ export default function PlanMaker({ onExit, openExercise }: { onExit(day?: numbe
         </Enter>
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line }}>
-        <Btn title={step === 3 ? 'Use this plan' : step === 2 ? 'Build my week' : 'Next'} disabled={!ok} onPress={() => { if (step === 3) use(); else if (step === 2) build(); else { setStep(step + 1); top(); } }} />
+        <Btn kind={step >= 2 ? 'hero' : 'primary'} title={step === 3 ? 'Use this plan' : step === 2 ? 'Build my week' : 'Next'} disabled={!ok} onPress={() => { if (step === 3) use(); else if (step === 2) build(); else { setStep(step + 1); top(); } }} />
       </View>
     </View>
   );
