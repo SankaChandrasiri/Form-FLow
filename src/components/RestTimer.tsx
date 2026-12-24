@@ -18,7 +18,8 @@ export default function RestTimer({ end, total, onChange, onStop }: { end: numbe
     const t = setTimeout(onStop, 6000); return () => clearTimeout(t);
   }, [over, onStop]);
   const add = (s: number) => onChange(Math.max(Date.now(), end + s * 1000), Math.max(15, total + s));
-  const Small = ({ t, l, on }: { t: string; l: string; on(): void }) => (
+  // a plain function, not a component: a new component on every tick would swallow taps
+  const small = (t: string, l: string, on: () => void) => (
     <Tap to={0.9} accessibilityLabel={l} onPress={on} style={{ minWidth: 52, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card2 }}>
       <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>{t}</Text>
     </Tap>
@@ -38,9 +39,9 @@ export default function RestTimer({ end, total, onChange, onStop }: { end: numbe
           <Text style={{ color: C.sub, fontSize: 13, fontWeight: '600' }}>{over ? 'Rest over' : 'Rest'}</Text>
           <Text style={{ color: C.text, fontSize: over ? 18 : 26, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{over ? 'Next set' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</Text>
         </View>
-        {!over && <Small t="−15" l="15 seconds less rest" on={() => add(-15)} />}
-        {!over && <Small t="+15" l="15 seconds more rest" on={() => add(15)} />}
-        <Small t={over ? 'OK' : 'Skip'} l="End rest" on={onStop} />
+        {!over && small('−15', '15 seconds less rest', () => add(-15))}
+        {!over && small('+15', '15 seconds more rest', () => add(15))}
+        {small(over ? 'OK' : 'Skip', 'End rest', onStop)}
       </View>
     </Enter>
   );

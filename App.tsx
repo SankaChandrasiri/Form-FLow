@@ -15,6 +15,7 @@ import WorkoutScreen from './src/screens/WorkoutScreen';
 import ScheduleScreen from './src/screens/ScheduleScreen';
 import LibraryScreen from './src/screens/LibraryScreen';
 import ExerciseScreen from './src/screens/ExerciseScreen';
+import PlanMaker from './src/screens/PlanMaker';
 import ProgressScreen from './src/screens/ProgressScreen';
 import ProfileScreen, { ProfileForm } from './src/screens/ProfileScreen';
 
@@ -33,17 +34,19 @@ function Main() {
   const [today, setToday] = useState(todayIdx());
   const [working, setWorking] = useState(false);
   useReduceMotion(); // reads the phone's setting once, early
+  const [making, setMaking] = useState(false);
   const [planDay, setPlanDay] = useState(todayIdx());
   const [exercise, setExercise] = useState<string | null>(null);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (exercise) { setExercise(null); return true; }
+      if (making) { setMaking(false); return true; }
       if (working) { setWorking(false); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [exercise, working]);
+  }, [exercise, working, making]);
 
   if (!store.ready) {
     return (
@@ -80,13 +83,14 @@ function Main() {
   };
   const begin = (day: number) => { store.setSession({ day, date: isoDate(), started: Date.now(), index: 0, sets: {} }); setWorking(true); };
   if (working && !exercise) return <Enter y={24} ms={300} style={{ flex: 1 }}><WorkoutScreen openExercise={open} onExit={() => setWorking(false)} /></Enter>;
+  if (making) return <View style={{ flex: 1 }}><View style={{ flex: 1, display: exercise ? 'none' : 'flex' }}><PlanMaker openExercise={open} onExit={d => { setMaking(false); if (d !== undefined) { setPlanDay(d); setTab('schedule'); } }} /></View>{exercise ? <View style={{ flex: 1 }}><ExerciseScreen id={exercise} onBack={() => setExercise(null)} backLabel="My plan" /></View> : null}</View>;
   return (
     <View style={{ flex: 1 }}>
       {store.saved ? null : <Text accessibilityRole="alert" style={{ backgroundColor: C.amber, color: C.bg, fontWeight: '700', paddingVertical: 8, paddingHorizontal: 16 }}>Not saved yet. Keep this open; it keeps trying.</Text>}
       <View style={{ flex: 1 }}>
         {exercise ? <Enter key={exercise} x={24} y={0} ms={300} style={{ flex: 1 }}><ExerciseScreen id={exercise} onBack={() => setExercise(null)} backLabel={working ? 'Workout' : 'Back'} /></Enter>
-          : <Enter key={tab} y={0} ms={200} style={{ flex: 1 }}>{tab === 'today' ? <TodayScreen openExercise={open} goSchedule={() => { setPlanDay(today); setTab('schedule'); }} startWorkout={start} day={today} setDay={setToday} />
-          : tab === 'schedule' ? <ScheduleScreen openExercise={open} day={planDay} setDay={setPlanDay} />
+          : <Enter key={tab} y={0} ms={200} style={{ flex: 1 }}>{tab === 'today' ? <TodayScreen openExercise={open} makePlan={() => setMaking(true)} goSchedule={() => { setPlanDay(today); setTab('schedule'); }} startWorkout={start} day={today} setDay={setToday} />
+          : tab === 'schedule' ? <ScheduleScreen openExercise={open} makePlan={() => setMaking(true)} day={planDay} setDay={setPlanDay} />
           : tab === 'library' ? <LibraryScreen openExercise={open} />
           : tab === 'progress' ? <ProgressScreen />
           : <ProfileScreen />}</Enter>}

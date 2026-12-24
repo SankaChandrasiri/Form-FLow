@@ -15,7 +15,7 @@ const detail = (it: PlanItem) => {
   return `${amount}${it.weightKg ? ` · ${it.weightKg} kg` : ''}${it.targetRpe ? ` · RPE ${it.targetRpe}` : ''}`;
 };
 
-export default function ScheduleScreen({ openExercise, day, setDay }: { openExercise(id: string): void; day: number; setDay(d: number): void }) {
+export default function ScheduleScreen({ openExercise, makePlan, day, setDay }: { openExercise(id: string): void; makePlan(): void; day: number; setDay(d: number): void }) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const store = useStore();
   const [editing, setEditing] = useState<{ item?: PlanItem; n: number } | null>(null);
@@ -27,6 +27,11 @@ export default function ScheduleScreen({ openExercise, day, setDay }: { openExer
         <Top title="Schedule" sub="Enter your own weight, sets and reps, or tap Suggest when adding.">
           <DayRow labels={DAYS} counts={DAYS.map((_, i) => store.plan.filter(p => p.day === i).length)} day={day} onPick={setDay} />
         </Top>
+        <Card style={{ borderColor: C.accent }}>
+          <H2>Plan my week</H2>
+          <Sub style={{ marginBottom: 12 }}>Tell the app where you train, what equipment you have and what you want. It builds the week for you.</Sub>
+          <Btn title={store.profile.prefs ? 'Make a new plan' : 'Build my plan'} kind={store.plan.length ? 'ghost' : 'primary'} onPress={makePlan} />
+        </Card>
         {items.length === 0 && <Card><Sub>No exercises on {DAYS[day]} yet.</Sub></Card>}
         {items.map(it => {
           const ex = byId(it.exerciseId)!;

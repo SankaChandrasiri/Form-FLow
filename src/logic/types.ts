@@ -7,6 +7,29 @@ export interface Profile {
   age: number | null;
   /** which 3D figure demonstrates the exercises */
   figure?: 'male' | 'female';
+  /** optional; only makes first upper- and lower-body weights lighter for women */
+  sex?: 'female' | 'male';
+  /** answers given to the plan maker */
+  prefs?: Prefs;
+}
+
+export interface Prefs {
+  place: 'gym' | 'home' | 'outdoor' | 'anywhere';
+  gear: string[];
+  goal: 'muscle' | 'strength' | 'fitness' | 'weight' | 'mobility';
+  /** weekdays, 0 = Monday */
+  days: number[];
+  minutes: number;
+  /** kinds of training the person likes */
+  styles: string[];
+  /** body areas to train more */
+  focus: string[];
+  /** sore areas to go easy on */
+  sore: string[];
+  /** no jumping, for a flat with neighbours below */
+  quiet?: boolean;
+  /** heaviest dumbbell or kettlebell available */
+  maxKg?: number;
 }
 
 /** One exercise on one weekday of the weekly schedule (day: 0 = Monday … 6 = Sunday). */

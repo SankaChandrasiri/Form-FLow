@@ -13,8 +13,10 @@ if os.path.exists('hidden.pkl'):
     H=pickle.load(open('hidden.pkl','rb'));PARTS=[p for p in PARTS if p['name'] not in H]
 from scipy.spatial import cKDTree
 KEEP=float(os.environ.get('KEEP','1'))
+FINE=lambda g:1 if g in('bone','skin','face','handfoot') or g.startswith('skin') else 3
 def lite(p):
     k=max(KEEP,.8) if p['g']=='lats' or 'teres' in p['name'] else max(KEEP,.6) if p['g'].startswith('skin') or 'iliotibial' in p['name'] or 'Delt' in p['g'] else KEEP
+    k/=1 if 'iliotibial' in p['name'] else FINE(p['g']);p=dict(p,hv=p['v'],hf=p['f'])
     if k>=1 or len(p['f'])<200: return p
     v,f=fast_simplification.simplify(p['v'].astype(np.float32),p['f'].astype(np.int32),target_count=int(max(160,len(p['f'])*k)))
     i=cKDTree(p['v']).query(v)[1];return dict(p,v=v.astype(float),f=f,ten=p['ten'][i].copy(),uv=p['uv'][i])
@@ -29,6 +31,12 @@ def clip(p):
 PARTS=[clip(p) for p in PARTS if not('talus' in p['name'] or 'retinaculum' in p['name'])]
 for p in PARTS:
     p['o']=p['v'];p['v']=warp(p['v'],p['g'])
+    if not p['g'].startswith('skin') and len(p['f']): # shading taken from the fine mesh, so fewer triangles still look smooth
+        hv=warp(p['hv'],p['g']);hf=p['hf'];fn=np.cross(hv[hf[:,1]]-hv[hf[:,0]],hv[hf[:,2]]-hv[hf[:,0]]);hn=np.zeros_like(hv);[np.add.at(hn,hf[:,a],fn) for a in range(3)]
+        hn/=np.linalg.norm(hn,axis=1,keepdims=True)+1e-12;d,i=cKDTree(hv).query(p['v'],6);w=np.exp(-(d/(d.mean()+1e-6))**2);nn=(hn[i]*w[...,None]).sum(1)
+        f=p['f'];v=p['v'];lf=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);ln=np.zeros_like(v);[np.add.at(ln,f[:,a],lf) for a in range(3)];ln/=np.linalg.norm(ln,axis=1,keepdims=True)+1e-12
+        nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12;bad=(nn*ln).sum(1)<.2;p['nn']=np.where(bad[:,None],ln,nn)
+    p.pop('hv');p.pop('hf')
     if 'iliotibial' in p['name']:
         q=p['v'];sx=1 if q[:,0].mean()>0 else -1;j=J['left' if sx>0 else 'right'];t,c=seg(q,warpJ(j['hip']),warpJ(j['knee']));d=q-c;d[:,1]=0;d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9
         p['v']=q+d*(.0042*sm(t,-.05,.15)*(1-sm(t,.85,1.0)))[:,None]
@@ -95,8 +103,10 @@ def fields(p):
         if g!='chest':  # latissimus, teres, infraspinatus: a taut band from its origin to the arm bone
             top=r<np.quantile(r,.0)+.016;w['sh']=taut(p,top,.17 if g=='lats' else .10);w['sh']=w['sh']*(sm(y,1.195,1.262) if FEM and g=='lats' else 1);w['stw']=.35*w['sh']
             w['scap']=w['sh'] if g=='lats' else one
-    if 'scapula' in n or 'clavicle' in n or 'subscap' in n or 'rhomboid' in n or g in('traps','upperBack') and 'scap' not in w:
-        w['scap']=one if('scapula' in n) else sm(v[:,0]*sx,.02,.12)
+    if 'subscap' in n:
+        w['sh']=taut(p,np.linalg.norm(v-sh,axis=1)<np.linalg.norm(v-sh,axis=1).min()+.012,.07);w['stw']=.3*w['sh']
+    if 'scapula' in n or 'supraspinatus' in n or 'subscap' in n or 'clavicle' in n or 'rhomboid' in n or g in('traps','upperBack') and 'scap' not in w:
+        w['scap']=one if('scapula' in n or 'supraspinatus' in n or 'subscap' in n) else sm(v[:,0]*sx,.02,.12)
     # spine: everything not on the legs follows by height
     if leg: L=[zero]*4
     else:

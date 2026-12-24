@@ -30,7 +30,8 @@ export function hold(az: number, A: Pose, B: Pose, c: [string, string, string, s
   return make(az, o, [{ d: t[0], cue: c[0], ...A }, { d: t[1], cue: c[1] }, { d: t[2], cue: c[2], work: true, ...B }, { d: t[3], cue: c[3] }]);
 }
 /** middle → left → middle → right */
-export function alt(az: number, M: Pose, L: Pose, R: Pose, c: [string, string, string, string], o: Opt = {}): Motion {
+export function alt(az: number, M0: Pose, L: Pose, R: Pose, c: [string, string, string, string], o: Opt = {}): Motion {
+  const M: Pose = { spine: [0, 0, 0], neck: [0, 0, 0], ...M0 }; // the middle always returns to a straight back and neck
   const t = o.t ?? [0.6, 0.7, 0.6, 0.7];
   return make(az, o, [{ d: t[0], cue: c[0], ...M }, { d: t[1], cue: c[1], work: true, ...L }, { d: t[2], cue: c[2], ...M }, { d: t[3], cue: c[3], work: true, ...R }]);
 }

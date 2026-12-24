@@ -3,7 +3,7 @@ import re, pathlib, html
 root = pathlib.Path(__file__).resolve().parent.parent
 h = (root / 'dist/player.html').read_text()
 ids = [(a, c) for a, q, c in re.findall(r"""\{ id: '(\w+)', name: (['"])(.+?)\2,""", (root / 'src/data/exercises.ts').read_text())]
-assert len(ids) == 171, len(ids)
+assert len(ids) == 241, len(ids)
 h = h.replace('<title>FormFlow 3D</title>', '<title>FormFlow 3D speed test</title><meta name="claude:search" content="A phone speed test for the FormFlow exercise app. It plays 31 exercises on a 3D muscle figure, male or female, with target muscles in orange, and shows how many frames per second the phone manages. Pick an exercise, turn and zoom the figure, and read the speed.">')
 h = h.replace('</style>', """#t{position:fixed;right:10px;bottom:84px;width:168px;background:#fff;color:#16213a;border-radius:14px;padding:10px 12px;box-shadow:0 2px 12px #16213a30;font-size:13px;line-height:1.35}
 #t b{font-size:24px;display:block;line-height:1.1}#t select{width:100%;font-size:16px;margin-top:8px;padding:8px 6px;border:1px solid #c5cedb;border-radius:10px;background:#fff;color:#16213a}

@@ -1,0 +1,37 @@
+// What the plan maker needs to know about each exercise: the movement it trains, and the body areas it loads hard.
+export type Pattern = 'squat' | 'hinge' | 'lunge' | 'hpush' | 'vpush' | 'hpull' | 'vpull' | 'core' | 'calf' | 'biceps' | 'triceps' | 'delts' | 'chest' | 'glute' | 'thigh' | 'forearm' | 'traps' | 'cardio' | 'flow' | 'stretch';
+export type Area = 'knees' | 'back' | 'shoulders' | 'wrists';
+const T: Record<Pattern, string> = {
+  squat: 'barbell_squat leg_press bodyweight_squat front_squat goblet_squat db_front_squat db_sumo_squat zercher_squat overhead_squat jump_squat pistol_squat wall_sit cossack_squat sissy_squat tuck_jump box_jump thruster',
+  hinge: 'deadlift sumo_deadlift romanian_deadlift good_morning dumbbell_rdl single_leg_rdl kettlebell_swing kettlebell_deadlift db_deadlift rack_pull power_clean db_snatch kettlebell_high_pull back_extension superman nordic_curl lying_leg_curl reverse_plank',
+  lunge: 'lunge bulgarian_split_squat step_up side_lunge reverse_lunge split_squat curtsy_lunge db_reverse_lunge barbell_lunge skater_jump',
+  hpush: 'bench_press incline_bench_press close_grip_bench_press dumbbell_bench_press incline_dumbbell_press chest_press_machine db_floor_press db_squeeze_press barbell_floor_press push_up incline_push_up decline_push_up knee_push_up diamond_push_up wide_push_up archer_push_up hindu_push_up dip bench_dip',
+  vpush: 'overhead_press push_press dumbbell_shoulder_press arnold_press db_standing_press pike_push_up wall_handstand kettlebell_halo',
+  hpull: 'bent_over_row one_arm_row chest_supported_row seated_cable_row db_bent_row pendlay_row inverted_row renegade_row',
+  vpull: 'lat_pulldown close_grip_pulldown pull_up chin_up wide_pull_up scapular_pull_up',
+  core: 'plank crunch bicycle_crunch sit_up reverse_crunch lying_leg_raise flutter_kicks v_up hollow_hold bird_dog dead_bug side_plank russian_twist bear_hold shoulder_taps hanging_knee_raise hanging_leg_raise l_sit side_bend cable_crunch pallof_press cable_woodchop up_down_plank plank_hip_dip windshield_wiper heel_taps scissor_kicks toes_to_bar captains_knee_raise db_woodchop barbell_rollout plank_jack',
+  calf: 'calf_raise barbell_calf_raise seated_calf_raise single_leg_calf_raise db_calf_raise',
+  biceps: 'biceps_curl barbell_curl reverse_curl hammer_curl concentration_curl incline_curl cable_curl zottman_curl',
+  triceps: 'triceps_extension skull_crusher triceps_kickback triceps_pushdown db_lying_triceps bodyweight_triceps',
+  delts: 'lateral_raise upright_row front_raise rear_delt_fly db_upright_row db_y_raise face_pull',
+  chest: 'dumbbell_fly cable_crossover pec_deck db_incline_fly dumbbell_pullover straight_arm_pulldown',
+  glute: 'glute_bridge barbell_hip_thrust cable_kickback hip_abduction_machine single_leg_bridge donkey_kick fire_hydrant clamshell side_leg_raise db_hip_thrust frog_pump marching_bridge barbell_glute_bridge',
+  thigh: 'leg_extension', forearm: 'wrist_curl reverse_wrist_curl farmers_hold', traps: 'barbell_shrug dumbbell_shrug',
+  cardio: 'burpee mountain_climber jumping_jack high_knees bear_crawl',
+  flow: 'downward_dog warrior_2 tree_pose childs_pose cobra cat_cow mountain_pose chair_pose warrior_1 warrior_3 triangle_pose side_angle_pose forward_fold wide_leg_fold crescent_lunge low_lunge pigeon_pose upward_dog sphinx_pose locust_pose bow_pose camel_pose boat_pose seated_forward_fold bound_angle_pose seated_twist happy_baby supine_twist corpse_pose garland_pose puppy_pose',
+  stretch: 'hamstring_stretch quad_stretch hip_flexor_stretch chest_doorway_stretch shoulder_stretch calf_stretch soleus_stretch figure_four_stretch knee_to_chest side_lunge_stretch overhead_triceps_stretch standing_side_stretch neck_side_stretch wrist_flexor_stretch frog_stretch prone_quad_stretch open_book',
+};
+export const PATTERN: Record<string, Pattern> = Object.fromEntries((Object.keys(T) as Pattern[]).flatMap(p => T[p].split(' ').map(id => [id, p])));
+
+const S = (s: string) => new Set(s.split(' '));
+/** left out when the person marks this area as sore */
+export const HARD_ON: Record<Area, Set<string>> = {
+  knees: S('barbell_squat front_squat zercher_squat overhead_squat goblet_squat db_front_squat leg_press jump_squat pistol_squat wall_sit cossack_squat sissy_squat tuck_jump box_jump thruster lunge bulgarian_split_squat step_up side_lunge reverse_lunge split_squat curtsy_lunge db_reverse_lunge barbell_lunge skater_jump leg_extension nordic_curl burpee jumping_jack high_knees butt_kicks bodyweight_squat db_sumo_squat garland_pose pigeon_pose frog_stretch chair_pose warrior_1 warrior_2 crescent_lunge side_angle_pose low_lunge hip_flexor_stretch side_lunge_stretch squat_to_stand quad_stretch prone_quad_stretch camel_pose childs_pose power_clean db_snatch ankle_rocks greatest_stretch barbell_rollout cable_crunch'),
+  back: S('barbell_squat deadlift sumo_deadlift romanian_deadlift good_morning zercher_squat overhead_squat front_squat bent_over_row pendlay_row db_bent_row rack_pull power_clean db_snatch kettlebell_swing kettlebell_high_pull kettlebell_deadlift db_deadlift dumbbell_rdl single_leg_rdl push_press overhead_press back_extension superman sit_up lying_leg_raise flutter_kicks scissor_kicks v_up hollow_hold russian_twist windshield_wiper toes_to_bar hanging_leg_raise barbell_rollout cable_woodchop db_woodchop side_bend cable_crunch burpee box_jump tuck_jump jump_squat thruster rear_delt_fly triceps_kickback renegade_row hindu_push_up upward_dog cobra bow_pose camel_pose locust_pose forward_fold wide_leg_fold seated_forward_fold seated_twist supine_twist boat_pose sphinx_pose torso_twists straight_leg_kicks inchworm barbell_lunge squat_to_stand'),
+  shoulders: S('overhead_press push_press dumbbell_shoulder_press arnold_press db_standing_press pike_push_up wall_handstand kettlebell_halo upright_row db_upright_row kettlebell_high_pull dip bench_dip power_clean db_snatch overhead_squat thruster pull_up chin_up wide_pull_up toes_to_bar hanging_leg_raise hanging_knee_raise dumbbell_pullover archer_push_up hindu_push_up bench_press incline_bench_press decline_push_up wide_push_up dumbbell_fly db_incline_fly cable_crossover pec_deck lateral_raise front_raise db_y_raise triceps_extension skull_crusher barbell_squat good_morning barbell_lunge barbell_calf_raise burpee mountain_climber downward_dog upward_dog bow_pose puppy_pose chest_doorway_stretch overhead_triceps_stretch side_plank up_down_plank renegade_row barbell_rollout reverse_plank inchworm greatest_stretch plank_jack bear_crawl shoulder_taps bodyweight_triceps scapular_pull_up l_sit'),
+  wrists: S('push_up incline_push_up decline_push_up knee_push_up diamond_push_up wide_push_up archer_push_up hindu_push_up pike_push_up wall_handstand bench_dip burpee mountain_climber bear_crawl bear_hold shoulder_taps up_down_plank downward_dog upward_dog cobra cat_cow bird_dog donkey_kick fire_hydrant reverse_plank front_squat power_clean overhead_squat barbell_curl skull_crusher wrist_curl reverse_wrist_curl inchworm scapular_push_up greatest_stretch thread_needle bodyweight_triceps l_sit wrist_flexor_stretch db_front_squat puppy_pose childs_pose frog_stretch renegade_row'),
+};
+/** jumping and hard landings */
+export const IMPACT = S('jump_squat tuck_jump box_jump skater_jump burpee jumping_jack high_knees plank_jack butt_kicks');
+/** high skill: only for people who said they are advanced */
+export const SKILLED = S('power_clean db_snatch overhead_squat wall_handstand pistol_squat sissy_squat archer_push_up barbell_rollout nordic_curl l_sit toes_to_bar');

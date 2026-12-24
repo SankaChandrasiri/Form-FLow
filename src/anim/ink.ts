@@ -122,10 +122,19 @@ void main(){
   // the broad flat sheets are one smooth surface in the scan, so their landmarks are drawn in:
   // front: midline, outer edge of the abdominals and three tendon bands
   if (vR.z > .10 && (abs(vG - ${g('abs')}) < .5 || abs(vG - ${g('obliques')}) < .5 || vG < .5)) {
-    float e = fwidth(vR.y) + fwidth(vR.x), y = vR.y, l = 0.;
-    float edge = .066 - .040 * smoothstep(.97, .845, y) - .004 * smoothstep(1.06, 1.13, y), in1 = smoothstep(.835, .87, y) * smoothstep(1.150, 1.125, y);
-    l = .8 * smoothstep(.0022 + e, .0008, abs(ax - edge)) * in1;
-    for (int i = 0; i < 3; i++) { float h = i == 0 ? .992 : i == 1 ? 1.055 : 1.114; l = max(l, .8 * smoothstep(.0026 + e, .0008, abs(y + ax * ax * 2.2 - h)) * smoothstep(edge, edge - .008, ax) * smoothstep(.003, .010, ax)); }
+    float e = fwidth(vR.y) + fwidth(vR.x), y = vR.y, l = 0., shade = 0., lift = 0.;
+    float edge = .066 - .040 * smoothstep(.97, .845, y) - .004 * smoothstep(1.06, 1.13, y), in1 = smoothstep(.835, .88, y) * smoothstep(1.155, 1.125, y);
+    float inside = smoothstep(edge + .002, edge - .003, ax) * smoothstep(.002, .007, ax) * in1, sd = step(0., vR.x);
+    float de = ax - edge; l = .55 * smoothstep(.0018 + e, .0004, abs(de)) * in1; shade = .55 * smoothstep(.013, .0, abs(de)) * in1;
+    // three tendon bands, slightly curved and never quite level left and right; soft shade on both sides makes the blocks look round
+    for (int i = 0; i < 3; i++) {
+      float h = (i == 0 ? .992 : i == 1 ? 1.055 : 1.114) + (sd - .5) * (i == 1 ? -.006 : .005), t = ax / edge, dy = y + ax * ax * 2.6 + .0016 * sin(ax * 190. + float(i) * 2.) - h;
+      l = max(l, (.60 - .25 * t) * smoothstep(.0020 + e, .0004, abs(dy)) * inside);
+      shade = max(shade, .60 * smoothstep(.015, .0, abs(dy)) * inside);
+      float m = dy - .029; lift = max(lift, inside * smoothstep(.016, .004, abs(m)) * smoothstep(.030, .012, abs(ax - edge * .48)));
+    }
+    shade = max(shade, .45 * smoothstep(.016, .003, ax) * in1);
+    c = mix(c, c * vec3(.80, .82, .89), shade * (1. - .5 * lift)); c = mix(c, mix(c, vec3(1.), .30), lift * (1. - shade));
     c = mix(c, ink, l);
   }
   // back: the pale diamond of tendon over the lower spine

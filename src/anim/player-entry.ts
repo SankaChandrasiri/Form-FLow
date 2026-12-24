@@ -131,6 +131,8 @@ if (!test) {
     muscles: () => Object.fromEntries(EXERCISES.map(e => [e.id, [...e.primary].sort() + '|' + [...e.secondary].sort()])),
     /** pictures with no background, for scripts/figure_images.py */
     cut: () => { player.clear = true; player.scene.fog = null; player.renderer.setClearColor(0xffffff, 0); },
+    /** paint one muscle only, to find where it is on the chart */
+    one: (m: string, role = 2) => { const f = (player as any).rig.figure; f.groups.forEach((g: string, i: number) => { f.roles[i] = g === m ? role : 0; }); player.tick(0); },
     /** standing upright, palms forward, drawn in ink like an anatomy chart */
     chart: (id: string, back: boolean) => {
       MOTIONS._chart = { hand: { kind: 'free', pron: 0, curl: 0.05 }, camera: { az: 0, el: 0, dist: 3, target: [0, 0.9, 0] },

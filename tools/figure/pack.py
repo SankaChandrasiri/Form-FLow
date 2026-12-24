@@ -5,13 +5,34 @@ from export import export
 SEXF=FEM
 if SEXF:
     from extras import outfit; PARTS+=outfit()
+def fillers():
+    """smooth strips of ligament just under the surface, where the scan leaves narrow dark gaps: along the spine, and over the pubic bone and tail bone"""
+    T=[p for p in PARTS if p['g'] in('traps','upperBack','lats','lowerBack','neck','glutes') and len(p['f'])];TV=np.vstack([p['v'] for p in T]);out=[]
+    q=TV[(np.abs(TV[:,0])<.026)&(TV[:,2]<.085)];ys=np.linspace(.875,1.515,90);z=[]
+    for y in ys:
+        k=np.abs(q[:,1]-y)<.012;z.append(np.quantile(q[k,2],.12) if k.sum()>5 else np.nan)
+    z=np.array(z);k=np.isnan(z);z[k]=np.interp(ys[k],ys[~k],z[~k]);from scipy.ndimage import gaussian_filter1d;z=gaussian_filter1d(z,2.5);xs=np.linspace(-1,1,7);V=[];Fc=[]
+    for y,zz in zip(ys,z):
+        w=.010+.010*(1-sm(y,.90,.96))
+        for x in xs: V.append([x*w,y,zz-.0012+.0075*x*x])
+    for i in range(len(ys)-1):
+        for j in range(6): a,b=i*7+j,i*7+j+1;c,d=a+7,b+7;Fc+=[[a,b,c],[b,d,c]]
+    V=np.array(V);Fc=np.array(Fc);n=np.cross(V[Fc[0,1]]-V[Fc[0,0]],V[Fc[0,2]]-V[Fc[0,0]]);Fc=Fc if n[2]<0 else Fc[:,::-1];out.append(('spine ligament',V,Fc))
+    hb=np.vstack([p['v'] for p in PARTS if 'hip bone' in p['name']]);m=hb[(np.abs(hb[:,0])<.022)&(hb[:,2]>.06)];c=np.array([0,m[:,1].mean(),np.quantile(m[:,2],.97)-.016]);print('pubis',c.round(3))
+    import trimesh;e=trimesh.creation.icosphere(subdivisions=3);out.append(('pubic ligament',e.vertices*[.040,.030,.018]+c,np.asarray(e.faces)))
+    from scipy.spatial import cKDTree
+    KS=('hea','nek','tho','lum');SW=np.vstack([np.stack([np.broadcast_to(p['w'].get(k,0.),len(p['v'])) for k in KS],1) for p in T]);tr=cKDTree(TV);R=[]
+    for n,v,f in out:
+        d,i=tr.query(v,24);W8=SW[i].mean(1) if 'spine' in n else np.zeros((len(v),4));R.append(dict(id=n,name=n,g='bone',s='left',v=np.asarray(v,float),f=f,ten=np.full(len(v),-1.),uv=np.zeros((len(v),2)),w={k:W8[:,j] for j,k in enumerate(KS)}))
+    return R
+PARTS+=fillers()
 GR=['none','skin','bone','cloth','hair','chest','frontDelt','sideDelt','rearDelt','traps','upperBack','lats','biceps','triceps','forearms','abs','obliques','lowerBack','glutes','hipFlexors','quads','hamstrings','adductors','calves']
 gi=lambda g:GR.index(g) if g in GR else {'biceps2':12,'sartorius':19,'skinhead':1,'skinhand':1,'skinfoot':1}.get(g,0)
 ao=export(PARTS,'/tmp/x.json',lambda p:[1,1,1])
 o=0;keepf=0;tot=0
 for p in PARTS:
-    n=len(p['v']);p['ao']=ao[o:o+n];p['ao']=np.maximum(p['ao'],.82) if p['g']=='cloth' else p['ao'];o+=n;tot+=len(p['f'])
-    if not p['g'].startswith('skin') and p['g'] not in('cloth','hair'): p['f']=p['f'][(p['ao'][p['f']]>.035).any(1)]
+    n=len(p['v']);p['ao']=ao[o:o+n];p['ao']=np.maximum(p['ao'],.82 if p['g']=='cloth' else .7) if p['g']=='cloth' or 'ligament' in p['id'] else p['ao'];o+=n;tot+=len(p['f'])
+    if not p['g'].startswith('skin') and p['g'] not in('cloth','hair') and 'iliotibial' not in p['name']: p['f']=p['f'][(p['ao'][p['f']]>.035).any(1)]
     u=np.unique(p['f']);m=np.full(n,-1);m[u]=np.arange(len(u));p['u']=u;p['f2']=m[p['f']];keepf+=len(p['f'])
 print('faces',tot,'->',keepf)
 SL=dict(arm=['wr','tw','el','stw','sh','scap','tho','lum'],tor=['tail','stw','sh','scap','hea','nek','tho','lum'],leg=['ank','knee','hip','-','hea','nek','tho','lum'])

@@ -9,8 +9,8 @@ import { Enter, Grow, Tap } from '../motion';
 import { useStore } from '../store';
 import { C, DAYS, isoDate, todayIdx } from '../theme';
 
-export default function TodayScreen({ openExercise, goSchedule, startWorkout, day, setDay }: {
-  openExercise(id: string): void; goSchedule(): void; startWorkout(day: number): void; day: number; setDay(d: number): void;
+export default function TodayScreen({ openExercise, makePlan, goSchedule, startWorkout, day, setDay }: {
+  openExercise(id: string): void; makePlan(): void; goSchedule(): void; startWorkout(day: number): void; day: number; setDay(d: number): void;
 }) {
   const store = useStore();
   const items = store.plan.filter(p => p.day === day);
@@ -41,15 +41,16 @@ export default function TodayScreen({ openExercise, goSchedule, startWorkout, da
       {items.length === 0 ? (
         <Enter key={'rest' + day}>
           <Card>
-            <H2>Rest day</H2>
-            <Sub style={{ marginBottom: 14 }}>Nothing planned for {DAYS[day]}. Rest is when muscles recover.</Sub>
-            <Btn title="Plan a workout" onPress={goSchedule} kind={store.plan.length ? 'ghost' : 'primary'} />
+            <H2>{store.plan.length ? 'Rest day' : 'Start with a plan'}</H2>
+            <Sub style={{ marginBottom: 14 }}>{store.plan.length ? `Nothing planned for ${DAYS[day]}. Rest is when muscles recover.` : 'Answer a few questions about your equipment, body and goals, and get a full week with warm-ups.'}</Sub>
+            {store.plan.length ? null : <View style={{ marginBottom: 10 }}><Btn title="Build my plan" onPress={makePlan} /></View>}
+            <Btn title={store.plan.length ? 'Plan a workout' : 'Choose exercises myself'} onPress={goSchedule} kind="ghost" />
           </Card>
         </Enter>
       ) : (
         <Enter key={'w' + day}>
           <Card style={{ padding: 18 }}>
-            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}, about ${minutes(list)} min`}</Text>
+            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}, about ${minutes(list, store.profile.prefs)} min`}</Text>
             <Sub style={{ marginBottom: 14 }}>{[...new Set(list.flatMap(l => l.ex.primary))].slice(0, 4).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join(', ')}</Sub>
             <Btn title={running ? 'Continue workout' : allDone ? 'Do it again' : 'Start workout'} kind={allDone && !running ? 'ghost' : 'primary'} onPress={() => startWorkout(day)} />
           </Card>

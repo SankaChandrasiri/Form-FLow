@@ -3,10 +3,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { byId } from '../data/exercises';
+import { rampSets, warmupFor } from '../logic/planner';
 import { suggest } from '../logic/suggest';
 import type { ExerciseLog, SetLog } from '../logic/types';
 import { lastSet, record, restFor, setText, startSets, type Session } from '../logic/workout';
 import { ExercisePic } from '../components/MuscleMap';
+import WarmUp from '../components/WarmUp';
 import RestTimer from '../components/RestTimer';
 import { Btn, NumField, Row, Sub } from '../components/ui';
 import { Enter, Grow, Pop, Tap } from '../motion';
@@ -32,6 +34,10 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
   if (done) return <Summary done={done} onExit={onExit} />;
   if (!session || !it || !ex || !sg) return <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><Sub style={{ marginBottom: 14 }}>This workout has no exercises any more.</Sub><Btn title="Back to Today" onPress={() => { setSession(null); onExit(); }} /></View>;
 
+  const anyDone = Object.values(session.sets).some(x => x.some(y => y.done)), pf = store.profile.prefs;
+  const steps = session.warmed || anyDone ? [] : warmupFor(items.map(o => o.exerciseId), store.profile, pf?.sore, pf?.quiet, pf?.minutes);
+  if (steps.length) return <WarmUp steps={steps} onBack={onExit} onDone={() => setSession(s => s && { ...s, warmed: true })} />;
+
   const hold = ex.mode === 'hold';
   const sets = session.sets[it.id] ?? startSets(it, sg);
   const current = open ?? sets.findIndex(s => !s.done);
@@ -42,7 +48,7 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const next = sets.map((x, k) => (k === i ? { ...x, done: true } : !x.done && k > i ? { ...x, weightKg: sets[i].weightKg } : x));
     const left = items.some((o, n) => (n === index ? next : session.sets[o.id])?.some(s => !s.done) ?? true);
-    const total = restFor(ex);
+    const total = restFor(ex, pf);
     patch(next, left ? { restEnd: Date.now() + total * 1000, restTotal: total } : { restEnd: undefined }); setOpen(null);
   };
   const go = (n: number) => { setOpen(null); setWhy(false); setSession(s => s && { ...s, index: n }); };
@@ -58,6 +64,7 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
   };
   const suggested = `${sg.sets} × ${hold ? `${sg.holdSec} s` : sg.reps}${sg.weightKg ? ` at ${sg.weightKg} kg` : ''}`;
   const same = sets.every(s => s.done || (s.weightKg === sg.weightKg && (hold ? s.holdSec === sg.holdSec : s.reps === sg.reps)));
+  const ramp = index < 2 && !sets.some(s => s.done) ? rampSets(sets[0]?.weightKg, ex) : [];
   const last = index === items.length - 1;
   const lastDone = sets[sets.length - 1];
 
@@ -99,6 +106,7 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
             {sg.warning ? <Text style={{ color: C.amber, marginTop: 6, fontSize: 14, lineHeight: 20 }}>⚠ {sg.warning}</Text> : null}
           </View>
 
+          {ramp.length ? <View style={{ marginTop: 14, borderRadius: 14, padding: 12, backgroundColor: C.card2 }}><Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>Lighter sets first</Text><Sub>{ramp.map(r => `${r.kg} kg × ${r.reps}`).join(', then ')}. They prepare you for the real sets and are not counted.</Sub></View> : null}
           <View style={{ marginTop: 14, gap: 8 }}>
             {sets.map((s, i) => {
               const prev = lastSet(hist, i);

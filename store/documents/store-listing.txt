@@ -10,7 +10,7 @@ FormFlow helps you plan your training, log each set and see how every exercise s
 FormFlow is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Ask a doctor or other health professional for medical advice, and before you start training if you have a medical condition or an injury.
 
 LEARN EACH EXERCISE IN 3D
-• 171 exercises: gym, calisthenics, yoga and stretching
+• 241 exercises: gym, calisthenics, yoga and stretching
 • Turn, zoom, slow down, or pause at each phase of the movement
 • The working muscles light up, on a male or female figure
 • Front and back muscle charts for every exercise
@@ -59,4 +59,4 @@ Feature graphic: FormFlow logo beside a 3D muscle figure doing a barbell squat, 
 6-progress: Bars showing the weekly sets for each muscle
 
 RELEASE NOTES (first version)
-First version: 171 exercises in 3D, a weekly planner, set logging with a rest timer, and progress charts.
+First version: 241 exercises in 3D, a weekly planner, set logging with a rest timer, and progress charts.

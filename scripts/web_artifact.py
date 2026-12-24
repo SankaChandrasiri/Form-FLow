@@ -10,15 +10,15 @@ app = js[0].read_text()
 # pictures get short names: c/ charts, m/ male and f/ female poses
 import re
 def pic(m):
-    d, i, h = m.group(1), m.group(2), m.group(3); t = f'{d[0]}/{i}.webp'
-    (out / d[0]).mkdir(exist_ok=True); shutil.copy(web / f'assets/assets/figures/{d}/{i}.{h}.webp', out / t); return f'"{t}"'
-app, n = re.subn(r'"/assets/assets/figures/(chart|male|female)/(\w+)\.(\w+)\.webp"', pic, app)
+    d, i, h = m.group(1), m.group(2), m.group(3); s = d[0] if "/" not in d else "c" + d[6]; t = f"{s}/{i}.webp"
+    (out / s).mkdir(exist_ok=True); shutil.copy(web / f'assets/assets/figures/{d}/{i}.{h}.webp', out / t); return f'"{t}"'
+app, n = re.subn(r'"/assets/assets/figures/(chart/male|chart/female|male|female)/(\w+)\.(\w+)\.webp"', pic, app)
 print(n, 'pictures'); assert n and '"/assets/' not in app, 'an asset path was missed'
 (out / 'app.js').write_text(app); shutil.copy(web / 'player.html', out / 'player.html')
 (out / 'index.html').write_text('''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>FormFlow</title>
-<meta name="claude:search" content="FormFlow, an exercise app for gym, calisthenics, yoga and stretching. Plan a weekly schedule with weights, sets and intensity, tick off sets, get weight and intensity suggestions, and watch a 3D muscle figure show each of 171 exercises. Blue and white phone-style workout tracker and planner.">
+<meta name="claude:search" content="FormFlow, an exercise app for gym, calisthenics, yoga and stretching. Plan a weekly schedule with weights, sets and intensity, tick off sets, get weight and intensity suggestions, and watch a 3D muscle figure show each of 241 exercises. Blue and white phone-style workout tracker and planner.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light}

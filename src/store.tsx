@@ -20,6 +20,8 @@ interface Ctx extends State {
   setProfile(p: Profile): void;
   upsertPlan(item: PlanItem): void;
   removePlan(id: string): void;
+  /** saves a plan from the plan maker, instead of or next to what is there */
+  applyPlan(p: Profile, items: PlanItem[], replace: boolean): void;
   addLogs(logs: ExerciseLog[]): void;
   removeLog(id: string): void;
   history(exerciseId: string): ExerciseLog[];
@@ -61,6 +63,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setProfile: profile => setS(x => ({ ...x, profile })),
     upsertPlan: item => setS(x => ({ ...x, plan: x.plan.some(p => p.id === item.id) ? x.plan.map(p => (p.id === item.id ? item : p)) : [...x.plan, item] })),
     removePlan: id => setS(x => ({ ...x, plan: x.plan.filter(p => p.id !== id) })),
+    applyPlan: (profile, items, replace) => setS(x => ({ ...x, profile, plan: replace ? items : [...x.plan, ...items] })),
     addLogs: logs => setS(x => ({ ...x, logs: [...logs, ...x.logs] })),
     removeLog: id => setS(x => ({ ...x, logs: x.logs.filter(l => l.id !== id) })),
     history: exerciseId => s.logs.filter(l => l.exerciseId === exerciseId).sort((a, b) => (a.date < b.date ? 1 : -1)),

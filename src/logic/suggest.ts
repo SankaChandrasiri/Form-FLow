@@ -73,13 +73,14 @@ function suggestWeighted(ex: Exercise, p: Profile, h: ExerciseLog[], plan: Parti
   const last = h.find(l => workingSets(l).length > 0);
 
   if (!last) {
-    const guess = roundLoad(p.bodyweightKg * (ex.startRatio ?? 0.3) * LEVEL_FACTOR[p.level] * (older ? 0.6 : 1));
+    const first = LEVEL_FACTOR[p.level] * (older ? 0.6 : 1) * (p.sex === 'female' ? (ex.region === 'upper' ? 0.65 : 0.8) : 1);
+    const guess = roundLoad(p.bodyweightKg * (ex.startRatio ?? 0.3) * first);
     const w = plan?.weightKg ?? guess;
     return {
       sets, reps: plan?.reps ?? lo + Math.round((hi - lo) / 3), weightKg: w, targetRpe, action: 'start',
       reason: plan?.weightKg
         ? `First logged session: start with your planned ${w} kg and note how hard the last set felt.`
-        : `First session: a cautious starting estimate (about ${Math.round((ex.startRatio ?? 0.3) * LEVEL_FACTOR[p.level] * (older ? 0.6 : 1) * 100)}% of body weight). Stop 3+ reps short of failure and adjust.${/^barbell/i.test(ex.equipment) && w < 20 ? ' A standard bar weighs 20 kg: use a lighter fixed bar or dumbbells.' : ''}`,
+        : `First session: a cautious starting estimate (about ${Math.round((ex.startRatio ?? 0.3) * first * 100)}% of body weight). Stop 3+ reps short of failure and adjust.${/^barbell/i.test(ex.equipment) && w < 20 ? ' A standard bar weighs 20 kg: use a lighter fixed bar or dumbbells.' : ''}`,
       warning: sanityWarning(ex, w, p),
     };
   }

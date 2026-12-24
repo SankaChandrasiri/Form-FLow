@@ -3,6 +3,7 @@
 // qualified coach's review before public release (the research could not source them).
 
 import { LIBRARY } from './library.generated';
+import { MORE } from './more.generated';
 
 export type MuscleId =
   | 'chest' | 'frontDelt' | 'sideDelt' | 'rearDelt' | 'traps' | 'upperBack' | 'lats'
@@ -17,7 +18,7 @@ export const MUSCLE_NAMES: Record<MuscleId, string> = {
   adductors: 'Adductors (inner thigh)', calves: 'Calves',
 };
 
-export type Category = 'gym' | 'calisthenics' | 'yoga' | 'stretch';
+export type Category = 'warmup' | 'gym' | 'calisthenics' | 'yoga' | 'stretch';
 /** weighted = kg × reps; reps = bodyweight reps; hold = seconds */
 export type Mode = 'weighted' | 'reps' | 'hold';
 
@@ -49,7 +50,7 @@ export interface Exercise {
   level?: 'beginner' | 'intermediate' | 'advanced';
 }
 
-const CATEGORY_LABEL_ORDER: Record<Category, 1> = { gym: 1, calisthenics: 1, yoga: 1, stretch: 1 };
+const CATEGORY_LABEL_ORDER: Record<Category, 1> = { gym: 1, calisthenics: 1, yoga: 1, stretch: 1, warmup: 1 };
 const RANGE_STRENGTH: [number, number] = [8, 12];
 
 const CORE: Exercise[] = [
@@ -218,8 +219,9 @@ const CORE: Exercise[] = [
 ];
 
 /** the first 31, then the researched library in library.generated.ts */
-export const EXERCISES: Exercise[] = (Object.keys(CATEGORY_LABEL_ORDER) as Category[]).flatMap(c => [...CORE, ...LIBRARY].filter(e => e.category === c));
+const SWINGS = new Set(['arm_circles', 'leg_swings']);
+export const EXERCISES: Exercise[] = (Object.keys(CATEGORY_LABEL_ORDER) as Category[]).flatMap(c => [...CORE, ...LIBRARY, ...MORE].map(e => (SWINGS.has(e.id) ? { ...e, category: 'warmup' as const } : e)).filter(e => e.category === c));
 const INDEX = new Map(EXERCISES.map(e => [e.id, e]));
 export const byId = (id: string) => INDEX.get(id);
 
-export const CATEGORY_LABEL: Record<Category, string> = { gym: 'Gym', calisthenics: 'Calisthenics', yoga: 'Yoga', stretch: 'Stretching' };
+export const CATEGORY_LABEL: Record<Category, string> = { warmup: 'Warm-up', gym: 'Gym', calisthenics: 'Calisthenics', yoga: 'Yoga', stretch: 'Stretching' };
