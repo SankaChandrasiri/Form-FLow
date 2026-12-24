@@ -50,7 +50,7 @@ export default function WarmUp({ steps, onDone, onBack }: { steps: WarmStep[]; o
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {head(`Move ${i + 1} of ${steps.length}`)}
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
-        <Player3D exerciseId={s.exerciseId} height={360} />
+        <Player3D exerciseId={s.exerciseId} height={420} />
         <View style={{ height: 6, backgroundColor: C.card2 }}><View style={{ height: 6, width: `${100 * (1 - ms / (s.seconds * 1000))}%`, backgroundColor: C.fill }} /></View>
         <Row style={{ padding: 16, alignItems: 'center' }}>
           <View style={{ flex: 1 }}>

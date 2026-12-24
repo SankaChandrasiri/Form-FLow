@@ -22,7 +22,7 @@ def tour(b, w, h, scale, pre):
     pg.get_by_label('Barbell back squat, open 3D demo').click(); time.sleep(5); pg.frames[-1].locator('#pEnd').click(); shot('demo', 4)
     pg.evaluate("()=>{let e=[...document.querySelectorAll('div')].filter(d=>d.children.length===0&&d.textContent==='Muscles worked').pop();const t=e.getBoundingClientRect().top;while(e&&!(e.scrollHeight>e.clientHeight+50&&getComputedStyle(e).overflowY!=='visible'))e=e.parentElement;e.scrollTop+=t-34}"); shot('muscles')
     tab('Progress'); shot('heat', 1.5); tab('Exercises'); shot('library', 1.5)
-    tab('Today'); pg.get_by_text('Start workout').click(); shot('warmlist'); pg.get_by_text('Start warm-up').click(); time.sleep(5); pg.get_by_text('Next:').click(); shot('warm', 5); pg.get_by_text('Skip warm-up').click(); shot('set0'); pg.get_by_text('Set done').click(); shot('set', 1.6); pg.get_by_text('‹ Today').click()
+    tab('Today'); pg.get_by_text('Start workout').click(); shot('warmlist'); pg.get_by_text('Start warm-up').click(); time.sleep(5); pg.get_by_text('Next:').click(); time.sleep(.6); pg.get_by_text('Next:').click(); shot('warm', 5); pg.get_by_text('Skip warm-up').click(); shot('set0'); pg.get_by_text('Set done').click(); shot('set', 1.6); pg.get_by_text('‹ Today').click()
     tab('Schedule'); pg.get_by_text('Build my plan').click(); shot('ask1'); pg.get_by_text('Next', exact=True).click(); shot('ask2'); pg.get_by_text('Next', exact=True).click(); shot('ask3'); pg.get_by_text('Build my week').click(); shot('plan', 1.5); pg.close()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
