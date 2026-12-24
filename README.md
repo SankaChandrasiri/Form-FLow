@@ -11,7 +11,8 @@ Workout planner for **gym, calisthenics, yoga and stretching** on Android and iP
 - **Suggestions** for weight, reps and intensity from your own logs (double progression, ACSM 2–10% load steps, RPE adjustment for intermediate/advanced, stretch holds, deloads). Every suggestion says why, and your own numbers always come first.
 - **Muscle heat map** for the last 3, 7 or 30 days, and estimated 1-rep-max trend.
 - **Six colour themes** (docs/COLOURS.md).
-- Works **offline**; all data stays on the phone (export as JSON from Profile).
+- **Accounts and database** (optional to use): each person signs in with email and password, and their plan and workouts are saved in Cloud Firestore under their own login. Works **offline** and catches up later. Setup: **docs/ACCOUNTS.md**. Without it the app has no login and keeps everything on the phone.
+- **Animated how-to slides** after installing (`src/screens/IntroScreen.tsx`), and again from Profile.
 
 Builds work like **Money Book**: GitHub Actions makes the Android APK + AAB and the iPhone build. No Mac is needed.
 
@@ -47,10 +48,13 @@ The first builds use a test (debug) key. That is fine for trying the app, but no
 ### Step 4 — Google Play (same as Money Book's closed test)
 1. Play Console → **Create app** → name *FormFlow*, free.
 2. **Testing → Closed testing (Alpha)** → create a release → upload **FormFlow-N.aab** from the **FormFlow-aab-N** artifact.
-3. Fill in the store listing, content rating, data safety (*no data collected; data stays on device*) and privacy policy, then send it for review.
+3. Fill in the store listing, content rating, data safety (answers in `store/documents/play-console-answers.txt`) and privacy policy, then send it for review.
 4. Each later build gets a higher version number automatically (it is the GitHub run number).
 
-### Step 5 — iPhone (TestFlight)
+### Step 5 — Login and database
+Follow **docs/ACCOUNTS.md** (about 15 minutes, free), then build again.
+
+### Step 6 — iPhone (TestFlight)
 1. App Store Connect → **Apps → +** → New app. Bundle ID: **`lk.formflow.app`** (register it first in developer.apple.com → Identifiers if it is not offered).
 2. App Store Connect → **Users and Access → Integrations → App Store Connect API** → create a key with **Admin** access. Download the `.p8` file (only possible once).
 3. Add 4 repository secrets:
@@ -88,6 +92,8 @@ python3 scripts/check_player.py   # headless IK reach audit + key-pose screensho
 | `src/anim/motions.ts` | keyframes for every exercise (add new exercises here) |
 | `src/data/exercises.ts` | exercise library: muscles, cues, mistakes, rep ranges, starting-load heuristics |
 | `src/logic/suggest.ts` | weight / reps / hold suggestion rules (with sources) |
+| `src/cloud/` | accounts: Firebase calls (`api.ts`), offline-first syncing (`engine.ts`) |
+| `firebase/firestore.rules` | who may read what in the database |
 | `src/components/MuscleMap.tsx` | front/back "Muscles worked" map |
 | `plugins/withReleaseSigning.js` | signs Android release builds from the GitHub secrets |
 | `.github/workflows/` | Android, iPhone and signing-key workflows |
@@ -99,6 +105,8 @@ python3 scripts/check_player.py   # headless IK reach audit + key-pose screensho
 
 ## Web page version
 
-`npm run build:player && npx expo export --platform web --output-dir .tmp/web && python3 scripts/web_artifact.py` makes `.tmp/artifact/`, the files behind the private claude.ai page. `scripts/artifact_test.py` clicks through it. On that page data is saved to each viewer's private space (`src/storage.web.ts`); in the phone app it stays on the phone (`src/storage.ts`).
+`npm run build:player && npx expo export --platform web --output-dir .tmp/web && python3 scripts/web_artifact.py` makes `.tmp/artifact/`, the files behind the private claude.ai page. `scripts/artifact_test.py` clicks through it. On that page data is saved to each viewer's private space (`src/storage.web.ts`); in the phone app it goes to the person's account, or stays on the phone without one (`src/storage.ts`, `src/cloud/`).
+
+To test accounts on a computer: `npx firebase-tools emulators:start --only auth --project demo-formflow`, then `node scripts/cloud_server.mjs`, then `CLOUD_TEST=http://127.0.0.1:8099 node .tmp/t/cloud.test.js` after `npm test`. `scripts/cloud_ui_test.py` clicks through the screens.
 
 Still pictures (muscle charts and exercise poses in `assets/figures/`) are drawn from the 3D figure by `python3 scripts/figure_images.py`; run it after changing the figure, a pose or an exercise's muscles.

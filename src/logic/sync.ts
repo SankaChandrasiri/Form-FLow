@@ -2,7 +2,11 @@
 // so each change saves only what changed and two devices do not overwrite each other.
 import type { ExerciseLog, PlanItem, Profile } from './types';
 
-export interface State { profile: Profile; plan: PlanItem[]; logs: ExerciseLog[]; onboarded: boolean }
+export interface State {
+  profile: Profile; plan: PlanItem[]; logs: ExerciseLog[]; onboarded: boolean;
+  /** id of the account these belong to; none without an account */
+  owner?: string;
+}
 export const DEFAULT: State = {
   profile: { name: '', bodyweightKg: 70, level: 'beginner', age: null },
   plan: [], logs: [], onboarded: false,

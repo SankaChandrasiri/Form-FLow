@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     for th in sys.argv[1:] or ['anatomy', 'night', 'cobalt']:
         pg = b.new_context(viewport={'width': 390, 'height': 820}, device_scale_factor=2).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script(f"globalThis.__THEME__='{th}';if(top===window)localStorage.setItem('formflow:v1',{json.dumps(state)})")
+        pg.add_init_script(f"globalThis.__THEME__='{th}';if(top===window)localStorage.setItem('formflow:seen','{{\"intro\":true}}'),localStorage.setItem('formflow:v1',{json.dumps(state)})")
         pg.goto('http://localhost:8766/'); pg.get_by_text('Today').first.wait_for(); time.sleep(.4)
         names = []
         def shot(k): pg.screenshot(path=out / f'{th}_{k}.png'); names.append(k)

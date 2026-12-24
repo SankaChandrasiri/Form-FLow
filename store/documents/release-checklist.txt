@@ -5,7 +5,12 @@ BEFORE THE FIRST UPLOAD
 [ ] BodyParts3D publisher confirmed that CC BY 4.0 covers release 3.0 (letter-to-bodyparts3d.txt)
 [ ] Signing key made and saved in two private places; the four GitHub secrets are set
 [ ] The build summary does not say "debug key"
-[ ] Privacy policy page is online and has no [ ] marks left
+[ ] Firebase project made: email login on, database made, rules published (docs/ACCOUNTS.md in the repository)
+[ ] The build summary says "Login and database: on"
+[ ] On a real phone: I made an account, logged a set, signed out, signed in again, and my set was there
+[ ] A second account does not see the first one's data
+[ ] delete-account.html works with a test account
+[ ] Both web pages (privacy policy, delete account) are online and have no [ ] marks left
 
 IN PLAY CONSOLE
 [ ] Account and phone verified

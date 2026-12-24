@@ -16,7 +16,7 @@ days = [wd, (wd + 2) % 7, (wd + 5) % 7]; plan = [dict(id=uid(), exerciseId=e, da
 logs = [dict(id=uid(), exerciseId=e, date=(t - datetime.timedelta(days=a)).isoformat(), sets=[dict(weightKg=w - 2.5 * (k // 3), reps=r, rpe=7, done=True)] * s, target=dict(reps=r, weightKg=w)) for k, (a, i) in enumerate(((1, 2), (3, 1), (5, 0), (8, 2), (10, 1), (12, 0), (15, 2), (17, 1), (19, 0))) for e, s, r, w in DAY[i]]
 state = json.dumps(dict(onboarded=True, profile=dict(name='', bodyweightKg=72, level='intermediate', age=30, figure='male'), plan=plan, logs=logs))
 def tour(b, w, h, scale, pre):
-    pg = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale).new_page(); pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:v1',{json.dumps(state)})")
+    pg = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale).new_page(); pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:seen','{{\"intro\":true}}'),localStorage.setItem('formflow:v1',{json.dumps(state)})")
     shot = lambda k, s=.9: (time.sleep(s), pg.screenshot(path=T / f'{pre}{k}.png')); tab = lambda x: pg.get_by_role('tab', name=x).click()
     pg.goto('http://localhost:8766/'); pg.get_by_text('Start workout').wait_for(); shot('today', 1.5)
     pg.get_by_label('Barbell back squat, open 3D demo').click(); time.sleep(5); pg.frames[-1].locator('#pEnd').click(); shot('demo', 4)

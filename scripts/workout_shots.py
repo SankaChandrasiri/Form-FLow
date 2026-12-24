@@ -5,7 +5,7 @@ out = out.parent / 'workout'; out.mkdir(exist_ok=True); names = []; ok = lambda 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:v1',{json.dumps(state)})")
+    pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:seen','{{\"intro\":true}}'),localStorage.setItem('formflow:v1',{json.dumps(state)})")
     def shot(k): time.sleep(.7); pg.screenshot(path=out / f'{k}.png'); names.append(k)
     pg.goto('http://localhost:8766/'); pg.get_by_text('Start workout').wait_for(); shot('1today')
     pg.get_by_text('Start workout').click(); shot('2set')

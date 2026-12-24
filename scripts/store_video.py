@@ -1,5 +1,5 @@
-"""Google Play preview video (1920x1080, 30 fps, about 30 s) from real app screens: store/video/formflow-preview.mp4
-Run scripts/store_pictures.py first (it leaves the app screens in /tmp/st). Music is made here, so there is no licence to clear."""
+"""Google Play preview video (1920x1080, 30 fps, about 36 s) from real app screens: store/video/formflow-preview.mp4
+Run scripts/store_pictures.py and scripts/store_account_shots.py first (they leave the app screens in /tmp/st). Music is made here, so there is no licence to clear."""
 import base64, math, pathlib, subprocess, wave
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -33,14 +33,15 @@ with sync_playwright() as p:
     sq, wu = film('barbell_squat', 6, 390, 440), film('hip_circles', 4.2, 390, 420); b.close()
 def top(shot, clip): # where the 3D view starts in the screenshot
     h = clip.shape[0]; s = shot.astype(int); best = min(range(100, PH - 120), key=lambda y: np.abs(s[y, 20:PW - 20] - (245, 248, 254)).sum() + np.abs(s[y - 1, 20:PW - 20] - (221, 232, 253)).sum()); return best
-S = {k: scr(k) for k in ('demo', 'ask1', 'ask2', 'ask3', 'plan', 'warm', 'set0', 'set', 'heat', 'today')}; yd, yw = top(S['demo'], sq[0]), top(S['warm'], wu[0]); print('3D view tops', yd, yw)
+S = {k: scr(k) for k in ('demo', 'ask1', 'ask2', 'ask3', 'plan', 'warm', 'set0', 'set', 'heat', 'today', 'signin')}; SAFE = [scr(f'safe{i:02}') for i in range(36)]; yd, yw = top(S['demo'], sq[0]), top(S['warm'], wu[0]); print('3D view tops', yd, yw)
 def with3d(s, clip, y, t): a = s.copy(); c = clip[min(len(clip) - 1, int(t * 15))]; n = min(c.shape[0], PH - y); ww = min(PW, c.shape[1]); a[y:y + n, :ww] = c[:n, :ww]; return a
 def steps(l, t, each): i = min(len(l) - 1, int(t / each)); f = t - i * each; return S[l[i]] if i == len(l) - 1 or f < each - .3 else mix(S[l[i]], S[l[i + 1]], ease((f - each + .3) / .3))
 SC = [(6, 'See every move\non a 3D body', '241 exercises for gym, home,\nyoga and warm-up', lambda t: with3d(S['demo'], sq, yd, t)),
       (6, 'A week built\naround you', 'Your place, equipment, goal\nand sore areas', lambda t: steps(['ask1', 'ask2', 'ask3', 'plan'], t, 1.4)),
       (4, 'Warm up\nwith a guide', "Matched to the day's muscles", lambda t: with3d(S['warm'], wu, yw, t)),
       (4, 'Log a set\nwith one tap', 'The rest timer starts by itself', lambda t: S['set0'] if t < 1.5 else mix(S['set0'], S['set'], ease((t - 1.5) / .25))),
-      (4.5, 'See your\nmuscle heat map', 'Know what you trained,\nand what you missed', lambda t: S['heat'])]
+      (4.5, 'See your\nmuscle heat map', 'Know what you trained,\nand what you missed', lambda t: S['heat']),
+      (4.5, 'Your training,\nsaved for you', 'With a free account.\nOr use the app without one', lambda t: S['signin'] if t < 1.7 else mix(S['signin'], SAFE[0], ease((t - 1.7) / .3)) if t < 2 else SAFE[min(35, int((t - 2) * 15))])]
 body = Image.open(T / 'body.png').convert('RGBA'); grey = Image.open(ROOT / 'assets/figures/chart/male/body.webp').convert('RGBA'); hh = 980; sz = (body.width * hh // body.height, hh); BODY, GREY = np.array(body.resize(sz, Image.LANCZOS)), np.array(grey.resize(sz, Image.LANCZOS))
 def logo(s):
     q = 4; im = Image.new('RGBA', (180 * q, 210 * q)); d = ImageDraw.Draw(im); k = q * 210 / 840; P = lambda x, y: ((x - 190) * k, (y - 100) * k)

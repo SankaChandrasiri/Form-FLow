@@ -10,14 +10,15 @@ res = []
 def ok(c, m): res.append(c); print('PASS' if c else 'FAIL', m)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-    def page(ctx, slow=300, fake=True):
+    def page(ctx, slow=300, fake=True, seen=False):
         pg = ctx.new_page(); pg.errs = []
         pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('requestfailed', lambda r: pg.errs.append('failed ' + r.url))
         if fake: pg.add_init_script(FAKE.replace('SLOW', str(slow)))
+        if seen: pg.add_init_script("if(top===window)localStorage.setItem('formflow:seen','{\"intro\":true}')")
         pg.goto('http://localhost:8766/'); return pg
     ctx = b.new_context(viewport={'width': 390, 'height': 780}, device_scale_factor=2)
     pg = page(ctx)
-    pg.get_by_text('Welcome to FormFlow').wait_for()
+    pg.get_by_text('Welcome to FormFlow').wait_for(); [pg.get_by_text('Next', exact=True).click() for _ in range(5)]; ok(pg.get_by_text('Saved privately for you').count() == 1, 'how-to slides come first'); pg.get_by_text('Start', exact=True).click(); pg.get_by_text('Tell us about you').wait_for()
     ok(pg.evaluate('writes.length') == 0, 'nothing written on load')
     pg.get_by_placeholder('Name (optional)').fill('Test'); pg.screenshot(path=out / '1.png')
     pg.get_by_text('Get started').click(); pg.get_by_text('Schedule', exact=True).last.click()
@@ -53,8 +54,8 @@ with sync_playwright() as p:
     ok(pg.get_by_text('Not saved yet').count() == 0 and 'Test2' in pg.evaluate('localStorage.fakedb'), 'it retries and saves')
     pg.get_by_text('Export (JSON)').click(); time.sleep(.4); ok('biceps_curl' in (pg.evaluate('window.dl&&dl.data') or ''), 'export works')
     pg.get_by_role('button', name='Erase all').click(); time.sleep(.3); pg.screenshot(path=out / '7.png'); pg.get_by_text('Cancel').click(); ok('Test2' in pg.evaluate('localStorage.fakedb'), 'cancel keeps data')
-    pg.get_by_role('button', name='Erase all').click(); pg.get_by_text('Erase', exact=True).click(); time.sleep(1); ok(pg.evaluate('localStorage.fakedb') == '{}', 'erase clears everything'); pg.get_by_text('Welcome to FormFlow').wait_for()
+    pg.get_by_role('button', name='Erase all').click(); pg.get_by_text('Erase', exact=True).click(); time.sleep(1); ok(pg.evaluate('localStorage.fakedb') == '{}', 'erase clears everything'); pg.get_by_text('Tell us about you').wait_for()
     ok(pg.errs == [], f'no page errors {pg.errs[:3]}')
-    c3 = b.new_context(viewport={'width': 1200, 'height': 800}); p3 = page(c3, 12500); p3.get_by_text('slow to load').wait_for(timeout=12000); p3.screenshot(path=out / '8.png'); p3.get_by_text('Welcome to FormFlow').wait_for(timeout=6000); ok(True, 'slow data still arrives'); p3.screenshot(path=out / '9.png')
-    c4 = b.new_context(); p4 = page(c4, fake=False); p4.get_by_text('Saved in this browser only').first.wait_for(); ok(True, 'works without an account'); b.close()
+    c3 = b.new_context(viewport={'width': 1200, 'height': 800}); p3 = page(c3, 12500, seen=True); p3.get_by_text('slow to load').wait_for(timeout=12000); p3.screenshot(path=out / '8.png'); p3.get_by_text('Tell us about you').wait_for(timeout=6000); ok(True, 'slow data still arrives'); p3.screenshot(path=out / '9.png')
+    c4 = b.new_context(); p4 = page(c4, fake=False, seen=True); p4.get_by_text('Saved in this browser only').first.wait_for(); ok(True, 'works without an account'); b.close()
 print('all passed' if all(res) else 'SOME FAILED')

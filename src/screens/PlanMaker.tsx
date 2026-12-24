@@ -133,7 +133,7 @@ export default function PlanMaker({ onExit, openExercise }: { onExit(day?: numbe
               {muscles.map(([m, n]) => <Row key={m} style={{ minHeight: 26 }}><Text style={{ color: C.text, fontSize: 14, width: 120 }}>{MUSCLE_NAMES[m].replace(/ \(.*/, '')}</Text><View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: C.card2, overflow: 'hidden' }}><Grow value={Math.min(1, n / 20)} color={C.accent} /></View><Text style={{ color: C.text, fontSize: 14, fontWeight: '700', width: 36, textAlign: 'right' }}>{n}</Text></Row>)}
             </Card> : null}
             <Btn title="Shuffle: show me another week" kind="ghost" onPress={() => { seed.current++; build(); }} />
-            <Sub style={{ marginTop: 14 }}>The plan is made on your phone from your answers and published training guidelines. It works without internet and sends nothing anywhere. First weights are cautious estimates: change them if they feel wrong.</Sub>
+            <Sub style={{ marginTop: 14 }}>The plan is made on your phone from your answers and published training guidelines. It works without internet. First weights are cautious estimates: change them if they feel wrong.</Sub>
           </>}
         </Enter>
       </ScrollView>

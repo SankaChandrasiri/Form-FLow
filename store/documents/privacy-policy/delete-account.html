@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Delete your FormFlow account</title>
+<style>body{margin:0 auto;max-width:560px;padding:32px 20px 64px;font:17px/1.6 system-ui,-apple-system,Roboto,sans-serif;color:#1c2a4a;background:#f5f8fe}h1{font-size:32px;line-height:1.15;letter-spacing:-.8px}label{display:block;font-weight:700;font-size:15px;margin:16px 0 6px}input{box-sizing:border-box;width:100%;height:52px;border:1px solid #8b9ac0;border-radius:12px;padding:0 14px;font:inherit}button{margin-top:20px;width:100%;height:52px;border:0;border-radius:12px;background:#b8403a;color:#fff;font:700 17px system-ui}button:disabled{opacity:.5}a{color:#365fcb}#msg{margin-top:16px;padding:12px 14px;border-radius:12px;background:#e9f0fd}#msg:empty{display:none}</style></head><body>
+<h1>Delete your FormFlow account</h1>
+<p>This is for the FormFlow app by [DEVELOPER NAME]. It deletes your login, profile, schedule and all your workouts from the database. It cannot be undone. You can also do it in the app: Profile, then Delete account.</p>
+<form id="f"><label for="e">Email</label><input id="e" type="email" autocomplete="username" required><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required><button id="b">Delete my account for good</button></form>
+<div id="msg" role="status"></div>
+<p>Forgot your password, or cannot sign in? Write to <a href="mailto:[SUPPORT EMAIL]?subject=Delete%20my%20FormFlow%20account">[SUPPORT EMAIL]</a> from the email address of your account, and it will be deleted within 30 days. Data kept only on your phone goes away when you remove the app. Google may keep deleted data in its own backups for up to 180 days.</p>
+<script>
+// The same two values as the GitHub secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID. They name the project; they are not passwords.
+const KEY = '[FIREBASE_API_KEY]', PROJECT = '[FIREBASE_PROJECT_ID]';
+const $ = i => document.getElementById(i), say = t => { $('msg').textContent = t; }, DB = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+async function post(url, body, token) {
+  let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) }); } catch { throw Error('No connection. Check your internet and try again.'); }
+  const j = await r.json(); if (r.ok) return j;
+  const m = (j.error || {}).message || ''; throw Error(/INVALID|NOT_FOUND/.test(m) && !token ? 'The email or password is not right.' : /TOO_MANY/.test(m) ? 'Too many tries. Wait a few minutes.' : 'Something went wrong. Nothing more was deleted; try again, or write to us.');
+}
+$('f').onsubmit = async ev => {
+  ev.preventDefault(); $('b').disabled = true; say('Deleting…');
+  try {
+    const auth = w => 'https://identitytoolkit.googleapis.com/v1/accounts:' + w + '?key=' + KEY;
+    const s = await post(auth('signInWithPassword'), { email: $('e').value.trim(), password: $('p').value, returnSecureToken: true });
+    for (;;) {
+      const got = await post(DB + '/users/' + s.localId + ':runQuery', { structuredQuery: { from: [{ collectionId: 'items' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN', value: { timestampValue: '2000-01-01T00:00:00Z' } } }, orderBy: [{ field: { fieldPath: 't' }, direction: 'ASCENDING' }], limit: 200 } }, s.idToken);
+      const names = got.filter(x => x.document).map(x => x.document.name); if (!names.length) break;
+      await post(DB + ':commit', { writes: names.map(n => ({ delete: n })) }, s.idToken);
+    }
+    await post(auth('delete'), { idToken: s.idToken }); $('f').hidden = true; say('Your account and all its records are deleted. You can remove the app from your phone.');
+  } catch (e) { say(e.message); $('b').disabled = false; }
+};
+</script></body></html>

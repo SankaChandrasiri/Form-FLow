@@ -5,16 +5,19 @@ import { exportText, notify } from '../notify';
 import { useStore } from '../store';
 import { C, THEME_LABEL, themeName, THEMES, type ThemeName } from '../theme';
 import { Tap } from '../motion';
+import AccountCard from '../components/AccountCard';
 import { Btn, Card, Chip, H2, NumField, Row, Sub, Top } from '../components/ui';
 
 const WHERE = {
   device: 'Stays on this phone.',
+  cloud: 'Saved in your FormFlow account.',
   account: 'Saved privately to your Claude account, so it follows you to any device.',
   browser: 'Saved in this browser only.',
 };
 
 const PRIVACY = {
-  device: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are stored on this phone. The developer never receives them. If your phone backs up apps, your own backup may include them.',
+  device: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are stored on this phone. They are not sent to the developer. If your phone backs up apps, your own backup may include them.',
+  cloud: 'Your email, name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are saved on this phone and in FormFlow\'s database at Google Firebase, under your login. Other users cannot see them. Delete your account, above, to remove all of it.',
   account: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts are saved in your private space on claude.ai. The developer does not receive them.',
   browser: 'Your name, age, body weight, plan answers (such as equipment, goal and sore areas), schedule and workouts stay in this browser. The developer never receives them.',
 };
@@ -48,14 +51,21 @@ export function ProfileForm({ initial, onSave, cta }: { initial: Profile; onSave
   );
 }
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ openIntro, signIn }: { openIntro(): void; signIn(): void }) {
   const store = useStore();
   const exportData = () => exportText('formflow-data.json', JSON.stringify({ profile: store.profile, plan: store.plan, logs: store.logs }, null, 1));
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
       <Top title="Profile" />
+      <AccountCard signIn={signIn} />
       <ProfileForm initial={store.profile} cta="Save profile" onSave={p => { store.setProfile({ ...p, theme: store.profile.theme }); notify('Saved'); }} />
-      <Card style={{ marginTop: 16 }}>
+      <View style={{ height: 16 }} />
+      <Card>
+        <H2>How to use FormFlow</H2>
+        <Sub style={{ marginBottom: 12 }}>Six short animated slides about planning, 3D demos, workouts and progress.</Sub>
+        <Btn title="Show me how" kind="ghost" onPress={openIntro} />
+      </Card>
+      <Card>
         <H2>Colour theme</H2>
         {(Object.keys(THEMES) as ThemeName[]).map(k => { const t = THEMES[k], on = k === themeName; return (
           <Tap key={k} to={0.985} accessibilityState={{ selected: on }} onPress={() => store.setProfile({ ...store.profile, theme: k })}

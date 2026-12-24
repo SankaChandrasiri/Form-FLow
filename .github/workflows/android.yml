@@ -15,6 +15,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      # The login and database (docs/ACCOUNTS.md). Without the first two the app has no login and keeps everything on the phone.
+      EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      EXPO_PUBLIC_PRIVACY_URL: ${{ secrets.PRIVACY_URL }}
     steps:
       - name: Get the code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -109,6 +114,8 @@ jobs:
           rm -f "$RUNNER_TEMP/upload.keystore"
           echo "### Android build $N ready ✅" >> "$GITHUB_STEP_SUMMARY"
           echo "Download **FormFlow-apk-$N** below to install on your phone, or **FormFlow-aab-$N** for Google Play Console." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$EXPO_PUBLIC_FIREBASE_API_KEY" ] && [ -n "$EXPO_PUBLIC_FIREBASE_PROJECT_ID" ]; then echo "Login and database: **on**." >> "$GITHUB_STEP_SUMMARY"
+          else echo "Login and database: **off**. Add the secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID to switch them on (docs/ACCOUNTS.md)." >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the APK (install on your phone to test)
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

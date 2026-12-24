@@ -34,10 +34,10 @@ export default function MuscleMap({ exerciseId }: { exerciseId: string }) {
 }
 
 /** a small picture of the figure doing the exercise */
-export function ExercisePic({ id, size = 72 }: { id: string; size?: number }) {
+export function ExercisePic({ id, size = 72, plain }: { id: string; size?: number; /** no tile behind it */ plain?: boolean }) {
   const sex = useStore().profile.figure ?? 'male';
   return (
-    <View style={{ width: size, height: size, borderRadius: size > 50 ? 14 : 9, backgroundColor: C.tile, overflow: 'hidden' }}>
+    <View style={{ width: size, height: size, borderRadius: size > 50 ? 14 : 9, backgroundColor: plain ? 'transparent' : C.tile, overflow: 'hidden' }}>
       <Image source={POSE[sex][id]} resizeMode="contain" style={{ width: size, height: size }} accessible={false} />
     </View>
   );

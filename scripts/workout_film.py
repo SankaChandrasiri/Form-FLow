@@ -5,7 +5,7 @@ F = pathlib.Path('/tmp/film'); shutil.rmtree(F, ignore_errors=True); F.mkdir(); 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.clock.install(); pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:v1',{json.dumps(state)})")
+    pg.clock.install(); pg.add_init_script(f"if(top===window&&!localStorage.getItem('formflow:v1'))localStorage.setItem('formflow:seen','{{\"intro\":true}}'),localStorage.setItem('formflow:v1',{json.dumps(state)})")
     def run(s):
         for _ in range(round(s * FPS)): pg.clock.run_for(33); pg.screenshot(path=F / f'{k[0]:05d}.jpg', type='jpeg', quality=88); k[0] += 1
     def tap(loc, after):

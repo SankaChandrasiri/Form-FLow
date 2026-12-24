@@ -1,5 +1,7 @@
-// Web page: saves to the viewer's private space on claude.ai when the page is opened there, otherwise to this browser.
+// Web page: with a database set up and outside claude.ai, people sign in as in the phone app. Otherwise it saves to the viewer's private space on claude.ai when the page is opened there, otherwise to this browser.
 import { diff, fromDocs, overlay, stable, toDocs, type Doc, type Docs, type State } from './logic/sync';
+import { cloudOn } from './cloud/config';
+import { cloudStorage } from './cloud';
 import type { Handlers, Storage } from './storageTypes';
 import { loadLocal, saveLocal } from './storageLocal';
 
@@ -59,7 +61,7 @@ async function connect() {
   } catch { clearTimeout(slow); local(); }
 }
 
-export const storage: Storage = {
+const onClaude: Storage = {
   start(handlers) { h = handlers; connect(); return () => { stop?.(); stop = null; h = null; mode = 'none'; }; },
   save(s: State) {
     if (mode === 'browser' && h) { saveLocal(s, h); return; }
@@ -73,3 +75,4 @@ export const storage: Storage = {
   },
   useLocal: local,
 };
+export const storage: Storage = cloudOn && !(window as any).claude ? cloudStorage('browser') : onClaude;

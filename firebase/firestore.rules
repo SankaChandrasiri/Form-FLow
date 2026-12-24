@@ -1,0 +1,14 @@
+rules_version = '2';
+// Paste this in Firebase Console → Firestore Database → Rules → Publish.
+// Each signed-in person can read and change only the records under their own account. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/items/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && id.size() < 80
+        && request.resource.data.keys().hasOnly(['d', 'gone', 't'])
+        && request.resource.data.t == request.time;
+    }
+  }
+}

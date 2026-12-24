@@ -10,17 +10,31 @@ Free or paid: Free
 APP CONTENT
 Privacy policy: your link from step 3 of the guide
 Ads: No
-App access: All functionality is available without special access (no sign-in)
-Target age: 13-15, 16-17, 18 and over. Not under 13
+App access: "All or some functionality is restricted". Add one instruction:
+  Name: Account (optional). Username and password: a test account you make in the app for Google's reviewers (never your own)
+  Note: "Sign-in is optional. Press 'Use without an account' to reach every feature. The account only saves data online."
+Target age: 16-17, 18 and over (accounts are for people aged 16 or over)
 Appeals to children: No
 News app: No
 Government app: No
 Financial features: My app doesn't provide any financial features
 Health apps: Activity and fitness. Not a medical device. No health research. It does not use Health Connect
 Advertising ID: No
-Data safety, "Does your app collect or share any of the required user data types?": No
-  Why: all data stays on the phone. Google's form counts data as collected only when it is sent off the device.
-  Change this answer before adding sign-in, online sync, ads, analytics or an online AI.
+Data safety (use these answers for a build with login and database on)
+  Does your app collect or share any of the required user data types?  Yes
+  Is all of the user data collected by your app encrypted in transit?  Yes
+  Account creation methods:  Username and password (the user name is an email address)
+  Delete account URL:  [YOUR PAGES LINK]/delete-account.html
+  Can users ask to delete some data without deleting the account?  Yes, Profile > Erase all (same link)
+  Data types to tick. For each: Collected yes, Shared no, Processed ephemerally no, Optional ("Users can choose")
+    Personal info > Name                 Purpose: App functionality
+    Personal info > Email address        Purpose: App functionality, Account management
+    Personal info > User IDs             Purpose: App functionality, Account management
+    Personal info > Other info (age, sex)  Purpose: App functionality
+    Health and fitness > Health info (body weight, sore areas)   Purpose: App functionality
+    Health and fitness > Fitness info (schedule, workouts)       Purpose: App functionality
+  Why Shared is no: Google Firebase only stores the data for you, as your service provider.
+  A build WITHOUT the two Firebase secrets has no login. Only then is the answer "No data collected".
 
 CONTENT RATING QUESTIONNAIRE
 Category: all other app types (not a game, not social)
@@ -38,7 +52,7 @@ How easy was it to find testers? They were [friends / colleagues / gym members].
 How did testers use the app? They tried [planning a week, 3D demos, warm-up, logging sets, heat map]. [They / They did not] use it like real users because [...].
 Feedback and how you collected it: A Google Form and [WhatsApp]. The main points were 1) [...] 2) [...] 3) [...].
 Who is the app for? People aged 13 and over who train at a gym, at home or outdoors and want to see correct technique.
-What value does it give? It shows 241 exercises on a 3D muscle body and combines planning, guided warm-ups, logging and a muscle heat map without an account.
+What value does it give? It shows 241 exercises on a 3D muscle body and combines planning, guided warm-ups, logging and a muscle heat map, with an optional account that keeps your data safe.
 Expected installs in the first year: [your honest estimate]
 What did you change after the test? [version and change, from your feedback log]
 How do you know it is ready? [for example: no crashes in the last week, and every tester finished a workout]

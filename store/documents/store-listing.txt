@@ -39,9 +39,10 @@ SENSIBLE SUGGESTIONS
 • Your own numbers always come first
 
 PRIVATE
-• No account, no ads and no tracking
-• Your data stays on your phone, and the app works offline
-• Export or erase everything at any time
+• No ads and no tracking
+• Make a free account to keep your training safe and get it back on a new phone, or use the app without one
+• Works offline and saves to your account when the internet is back
+• Export or erase everything, or delete your account, at any time
 
 Six colour themes, light and dark.
 
@@ -66,4 +67,4 @@ Feature graphic: FormFlow logo beside a muscle body from the front and back with
 8-today: Today screen with four exercises, their muscles on a body, and a Start workout button
 
 RELEASE NOTES (first version, up to 500 characters)
-First version: 241 exercises in 3D, a plan maker for gym or home, guided warm-ups, set logging with a rest timer, a muscle heat map and six colour themes.
+First version: 241 exercises in 3D, a plan maker for gym or home, guided warm-ups, set logging with a rest timer, a muscle heat map, optional accounts and six colour themes.

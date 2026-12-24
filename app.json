@@ -23,7 +23,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "lk.formflow.app",
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "versionCode": 1
     },
     "web": {
@@ -31,7 +35,13 @@
     },
     "backgroundColor": "#ffffff",
     "plugins": [
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
