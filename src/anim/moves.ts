@@ -14,7 +14,7 @@ export const lr = (l: any, r: any): Pair => ({ l, r });
 export const feet = (x = 0.11, z = 0, yaw = 5, pole: V3 = [0.15, 0, 1]): IK => ({ ik: [x, 0.07, z], pole, end: [0, yaw, 0] });
 export type Pose = Partial<Omit<Key, 'd' | 'cue' | 'work'>>;
 export const root = (y: number, z = 0, pitch = 0, x = 0, yaw = 0, roll = 0) => ({ p: [x, y, z] as V3, r: [pitch, yaw, roll] as V3 });
-type Opt = Partial<Omit<Motion, 'keys' | 'camera'>> & { t?: number[]; el?: number; down?: boolean };
+type Opt = Partial<Omit<Motion, 'keys' | 'camera'>> & { /** a pose passed on the way there and back, to go around the body */ via?: Pose; t?: number[]; el?: number; down?: boolean };
 const make = (az: number, o: Opt, keys: Key[]): Motion => {
   const { t, el, down, ...m } = o; void t; void down;
   return { ...m, camera: { az, el: el ?? 9, dist: 3 }, keys };
@@ -27,6 +27,7 @@ export function rep(az: number, A: Pose, B: Pose, c: [string, string, string, st
 /** settle into B and stay there */
 export function hold(az: number, A: Pose, B: Pose, c: [string, string, string, string], o: Opt = {}): Motion {
   const t = o.t ?? [0.8, 1.5, 4.5, 1.3];
+  if (o.via) return make(az, o, [{ d: t[0], cue: c[0], ...A }, { d: t[1] * 0.55, cue: c[1] }, { d: t[1] * 0.55, cue: c[1], ...o.via }, { d: t[2], cue: c[2], work: true, ...B }, { d: t[3] * 0.6, cue: c[3] }, { d: t[3] * 0.6, cue: c[3], ...o.via }]);
   return make(az, o, [{ d: t[0], cue: c[0], ...A }, { d: t[1], cue: c[1] }, { d: t[2], cue: c[2], work: true, ...B }, { d: t[3], cue: c[3] }]);
 }
 /** middle → left → middle → right */

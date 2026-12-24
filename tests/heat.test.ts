@@ -1,0 +1,16 @@
+import { byId, EXERCISES, MUSCLE_NAMES } from '../src/data/exercises';
+import { MOTIONS } from '../src/anim/motions';
+import { putUnit, units } from '../src/anim/contact';
+import data from '../src/anim/contact.generated.json';
+import { heatOf, loads } from '../src/logic/heat';
+let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const log = (exerciseId: string, date: string, n: number, done = true) => ({ id: exerciseId + date, exerciseId, date, sets: Array.from({ length: n }, () => ({ reps: 8, done })) }) as any;
+const L = loads([log('barbell_squat', '2026-12-23', 4), log('bench_press', '2026-12-10', 3), log('downward_dog', '2026-12-23', 3), log('biceps_curl', '2026-12-23', 3, false)], '2026-12-24', 7);
+ok(L.quads!.sets === 4 && L.quads!.last === '2026-12-23', 'main muscles count every finished set');
+ok(byId('barbell_squat')!.secondary.every(m => L[m]!.sets === 2), 'helping muscles count half');
+ok(L.chest!.sets === 0 && L.chest!.last === '2026-12-10', 'older training only sets the last day');
+ok(!L.biceps, 'unfinished sets do not count'); ok(heatOf(10, 7) === 1 && heatOf(5, 7) === 0.5 && heatOf(99, 30) === 1, 'the colour scale fills at about 10 sets a week');
+ok(Object.keys(MUSCLE_NAMES).length === 19, '19 muscles');
+ok(['male', 'female'].every(s => Object.keys((data as any)[s]).every(i => byId(i) && MOTIONS[i])), 'contact corrections belong to real exercises');
+void putUnit; void units; void EXERCISES;
+if (fails) process.exit(1); console.log('all passed');

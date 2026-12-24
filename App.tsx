@@ -92,7 +92,7 @@ function Main() {
           : <Enter key={tab} y={0} ms={200} style={{ flex: 1 }}>{tab === 'today' ? <TodayScreen openExercise={open} makePlan={() => setMaking(true)} goSchedule={() => { setPlanDay(today); setTab('schedule'); }} startWorkout={start} day={today} setDay={setToday} />
           : tab === 'schedule' ? <ScheduleScreen openExercise={open} makePlan={() => setMaking(true)} day={planDay} setDay={setPlanDay} />
           : tab === 'library' ? <LibraryScreen openExercise={open} />
-          : tab === 'progress' ? <ProgressScreen />
+          : tab === 'progress' ? <ProgressScreen openExercise={open} />
           : <ProfileScreen />}</Enter>}
       </View>
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.nav, paddingTop: 6, paddingBottom: 4 }}>

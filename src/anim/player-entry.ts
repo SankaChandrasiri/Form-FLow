@@ -1,4 +1,5 @@
 // Entry point bundled into the offline player page.
+import { Overlap } from './overlap';
 import { MOTIONS } from './motions';
 import { Player } from './engine';
 import { EXERCISES, MUSCLE_NAMES } from '../data/exercises';
@@ -116,6 +117,7 @@ if (!test) {
   requestAnimationFrame(loop);
 } else {
   // test hooks: pose at a given time and render one frame
+  let ov: Overlap | null = null; const getOv = () => (ov?.sex === player.sex ? ov : (ov = new Overlap(player)));
   window.FF = {
     player,
     load,
@@ -127,6 +129,9 @@ if (!test) {
     frame: (t: number) => { player.playing = false; player.t = t; player.tick(0); return player.lastErr; },
     total: () => player.total,
     audit: () => player.audit(),
+    /** where body parts pass through each other (scripts/overlap.py) */
+    overlap: (id: string, n?: number) => getOv().scan(id, n),
+    fixOverlap: (id: string, s?: number) => getOv().fix(id, s),
     ids: () => EXERCISES.map(e => e.id),
     muscles: () => Object.fromEntries(EXERCISES.map(e => [e.id, [...e.primary].sort() + '|' + [...e.secondary].sort()])),
     /** pictures with no background, for scripts/figure_images.py */

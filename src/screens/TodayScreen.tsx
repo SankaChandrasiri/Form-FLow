@@ -1,8 +1,9 @@
 // Today: what to do, how the week is going, and one clear button to start.
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { byId, MUSCLE_NAMES } from '../data/exercises';
+import { byId, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 import { minutes, weekDone } from '../logic/workout';
+import BodyMap, { STAGE } from '../components/BodyMap';
 import { ExercisePic } from '../components/MuscleMap';
 import { Btn, Card, DayRow, H2, Row, Sub, Top } from '../components/ui';
 import { Enter, Grow, Tap } from '../motion';
@@ -21,6 +22,8 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
   const isToday = day === todayIdx();
   const allDone = isToday && items.length > 0 && items.every(it => doneToday.has(it.exerciseId));
   const list = items.map(it => ({ ex: byId(it.exerciseId)!, sets: it.sets }));
+
+  const work: Partial<Record<MuscleId, number>> = {}; list.forEach(({ ex, sets }) => { ex.primary.forEach(m => { work[m] = (work[m] ?? 0) + sets / 4; }); ex.secondary.forEach(m => { work[m] = (work[m] ?? 0) + sets / 8; }); });
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
@@ -49,11 +52,18 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
         </Enter>
       ) : (
         <Enter key={'w' + day}>
-          <Card style={{ padding: 18 }}>
-            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}, about ${minutes(list, store.profile.prefs)} min`}</Text>
-            <Sub style={{ marginBottom: 14 }}>{[...new Set(list.flatMap(l => l.ex.primary))].slice(0, 4).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join(', ')}</Sub>
+          <View style={{ backgroundColor: STAGE.bg, borderRadius: 20, padding: 18, marginBottom: 12 }}>
+            <Row style={{ gap: 14 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: STAGE.text, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 }}>{allDone ? 'Workout done' : `${items.length} exercise${items.length > 1 ? 's' : ''}`}</Text>
+                <Text style={{ color: STAGE.sub, fontSize: 15, marginTop: 2 }}>About {minutes(list, store.profile.prefs)} min</Text>
+                <Text style={{ color: STAGE.text, fontSize: 15, lineHeight: 22, marginTop: 10 }}>{[...new Set(list.flatMap(l => l.ex.primary))].slice(0, 4).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join('\n')}</Text>
+              </View>
+              <BodyMap plain height={186} levels={work} label="Muscles in this workout" />
+            </Row>
+            <View style={{ height: 14 }} />
             <Btn title={running ? 'Continue workout' : allDone ? 'Do it again' : 'Start workout'} kind={allDone && !running ? 'ghost' : 'primary'} onPress={() => startWorkout(day)} />
-          </Card>
+          </View>
         </Enter>
       )}
 

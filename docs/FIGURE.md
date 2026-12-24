@@ -9,7 +9,13 @@ The meshes come from BodyParts3D release 3.0 (file BodyParts3D_3.0_obj_95.zip fr
 5. `SEX=f KEEP=.32 python3 pack.py ../../src/anim/figure/female.json`
 6. `npm run build:player`, then `python3 scripts/sheet3d.py out.png male 8 all` to look at every exercise.
 
-The 2D view (`src/anim/ink.ts`) and the muscle charts are drawn from this same figure, so nothing extra is needed for them. Run `python3 scripts/figure_images.py` to refresh the pictures (add `charts` for the muscle diagram only). The diagram is one grey body plus a see-through layer per muscle, stacked in the app, with numbered pins whose places are measured from the layers.
+The 2D view (`src/anim/ink.ts`) is drawn from this same figure, so nothing extra is needed for it. Run `python3 scripts/figure_images.py` to refresh the pictures.
 
 `KEEP` sets detail: 0.32 gives about 130,000 triangles. Lower it if phones struggle.
 The female body is the male scan reshaped with published proportions, not a female scan.
+
+## Muscle diagram and heat map
+`src/components/BodyMap.tsx` stacks one grey body picture and a see-through layer per muscle. To make them again: `pip install bpy`, then in `tools/figure` run `SEX=m KEEP=1 python3 chart_mesh.py m.pkl`, `python3 chart_render.py m.pkl out/male 1100 56` (the same with `SEX=f` for female), and `python3 chart_layers.py male=out/male female=out/female`. Finish with `python3 scripts/figure_images.py charts`.
+
+## No body part inside another
+`python3 scripts/overlap.py` measures how deep hands, arms, legs and hand weights go into the body in every exercise (`SEX=female` for the other figure). After changing a movement, run `npm run build:player && python3 scripts/overlap_fix.py <id>` and build again: it stores the smallest arm corrections in `src/anim/contact.generated.json`. Soft contact of a few centimetres in deep bends is normal.

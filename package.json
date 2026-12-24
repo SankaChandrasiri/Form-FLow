@@ -30,7 +30,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:player": "node scripts/build-player.mjs",
-    "test": "esbuild tests/suggest.test.ts tests/sync.test.ts tests/workout.test.ts tests/library.test.ts tests/planner.test.ts --bundle --platform=node --outdir=.tmp/t --log-level=error && node .tmp/t/suggest.test.js && node .tmp/t/sync.test.js && node .tmp/t/workout.test.js && node .tmp/t/library.test.js && node .tmp/t/planner.test.js",
+    "test": "esbuild tests/suggest.test.ts tests/sync.test.ts tests/workout.test.ts tests/library.test.ts tests/planner.test.ts tests/heat.test.ts --bundle --platform=node --outdir=.tmp/t --log-level=error && node .tmp/t/suggest.test.js && node .tmp/t/sync.test.js && node .tmp/t/workout.test.js && node .tmp/t/library.test.js && node .tmp/t/planner.test.js && node .tmp/t/heat.test.js",
     "typecheck": "tsc --noEmit",
     "prestart": "node scripts/build-player.mjs"
   },

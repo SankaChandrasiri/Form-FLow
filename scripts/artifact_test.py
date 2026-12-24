@@ -41,6 +41,7 @@ with sync_playwright() as p:
     pg.locator('[aria-label$="open 3D demo"]').first.click(); time.sleep(1); pg.get_by_text('My plan').click(); time.sleep(.3); ok(pg.get_by_label('Swap ').count() == n, 'plan is still there after a demo')
     pg.get_by_text('Shuffle: show me').click(); time.sleep(.4); pg.get_by_text('Use this plan').click(); time.sleep(.3); pg.get_by_text('Add to it').click(); time.sleep(1); ok(pg.evaluate("Object.keys(JSON.parse(localStorage.fakedb)).filter(k=>k.startsWith('plan-')).length") > 10, 'plan is saved in the schedule'); pg.screenshot(path=out / 'p5.png')
     pg.get_by_text('Today', exact=True).last.click(); time.sleep(.3)
+    pg.get_by_text('Progress', exact=True).last.click(); time.sleep(.6); ok(pg.get_by_text('muscles trained').count() == 1, 'heat map counts trained muscles'); pg.get_by_text('Biceps', exact=True).first.click(); time.sleep(.4); ok(pg.get_by_text('Last trained today').count() == 1, 'tapping a muscle explains it'); pg.get_by_text('3 days', exact=True).click(); pg.screenshot(path=out / 'heat.png'); pg.get_by_text('Today', exact=True).last.click(); time.sleep(.3)
     # a second device sees the same plan and changes arrive live
     p2 = page(ctx); p2.get_by_text('Dumbbell biceps curl').first.wait_for(); ok(True, 'second page loads the saved plan')
     pg.evaluate("""()=>{const d=JSON.parse(localStorage.fakedb),k=Object.keys(d).find(x=>x.startsWith('plan-'));const id='zzzzzzzz'+Date.now().toString(36);d['plan-'+id]={...d[k],id,exerciseId:'plank'};localStorage.fakedb=JSON.stringify(d);fire()}"""); time.sleep(.4)

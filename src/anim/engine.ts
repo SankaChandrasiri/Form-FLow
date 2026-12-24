@@ -1,5 +1,6 @@
 // Procedural 3D exercise player (three.js). Bundled into a single offline HTML page
 // that the app shows inside a WebView (see scripts/build-player.mjs).
+import { applyContact } from './contact';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MOTIONS } from './motions';
@@ -226,6 +227,8 @@ export class Player {
   private ptDir = new THREE.Vector3(0, -1, -0.4).normalize();
   private ptPrev = new THREE.Vector3();
   exerciseId = '';
+  /** load the keyframes without the contact corrections */
+  raw = false;
   lastErr = 0;
   onCue: (cue: string, idx: number, n: number, work: boolean) => void = () => {};
   private lastSeg = -1;
@@ -268,6 +271,8 @@ export class Player {
     if (this.motion) { this.view('default'); this.computeFit(); }
   }
 
+  reflat() { this.flats = this.keys.map(flatten); }
+
   computeFit() {
     if (this.motion) this.ink.fit(this.reach, this.view2d, this.camera.aspect);
   }
@@ -301,7 +306,7 @@ export class Player {
     const m = MOTIONS[id];
     if (!m) throw new Error('No motion for ' + id);
     this.exerciseId = id; this.motion = m;
-    this.keys = resolve(m);
+    this.keys = resolve(m); if (!this.raw) applyContact(this.keys, m, this.sex, id);
     this.total = this.keys.reduce((s, k) => s + k.d, 0);
     this.flats = this.keys.map(flatten);
     this.view2d = m.view2d ?? (m.camera && Math.abs(Math.sin((m.camera.az) * D2R)) < 0.5 ? 'front' : 'side');
