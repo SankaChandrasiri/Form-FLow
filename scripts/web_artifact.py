@@ -18,7 +18,7 @@ print(n, 'pictures'); assert n and '"/assets/' not in app, 'an asset path was mi
 (out / 'index.html').write_text('''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>FormFlow</title>
-<meta name="claude:search" content="FormFlow, an exercise app for gym, calisthenics, yoga and stretching. Plan a weekly schedule with weights, sets and intensity, tick off sets, get weight and intensity suggestions, and watch a 3D muscle figure show each of 31 exercises. Blue and white phone-style workout tracker and planner.">
+<meta name="claude:search" content="FormFlow, an exercise app for gym, calisthenics, yoga and stretching. Plan a weekly schedule with weights, sets and intensity, tick off sets, get weight and intensity suggestions, and watch a 3D muscle figure show each of 171 exercises. Blue and white phone-style workout tracker and planner.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light}

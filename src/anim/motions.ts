@@ -2,6 +2,8 @@
 // Each motion loops. Positions are metres, angles degrees (see types.ts).
 // Standing pelvis height is 0.99 m; shoulder joints sit 0.49 m above the pelvis.
 import type { Key, Limb, Motion, V3 } from './types';
+import { GYM } from './motions.gym';
+import { BODY, STRETCH, YOGA } from './motions.body';
 
 const feet = (x = 0.11, z = 0, yaw = 0, pole: V3 = [0.15, 0, 1]): Limb => ({ ik: [x, 0.07, z], pole, end: [0, yaw, 0] });
 const handsDown: Limb = { fk: [0, 6, 0], bend: 8 };
@@ -311,4 +313,5 @@ export const MOTIONS: Record<string, Motion> = {
       { d: 1.2, cue: 'Release, switch arms', arms: { l: { fk: [0, -90, 40], bend: 5 }, r: { ik: [0.02, 1.41, 0.25], pole: [-0.3, -1, -0.2] } } },
     ],
   },
+  ...GYM, ...BODY, ...YOGA, ...STRETCH,
 };

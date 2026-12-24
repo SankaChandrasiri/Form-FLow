@@ -79,7 +79,7 @@ function suggestWeighted(ex: Exercise, p: Profile, h: ExerciseLog[], plan: Parti
       sets, reps: plan?.reps ?? lo + Math.round((hi - lo) / 3), weightKg: w, targetRpe, action: 'start',
       reason: plan?.weightKg
         ? `First logged session: start with your planned ${w} kg and note how hard the last set felt.`
-        : `First session: a cautious starting estimate (about ${Math.round((ex.startRatio ?? 0.3) * LEVEL_FACTOR[p.level] * (older ? 0.6 : 1) * 100)}% of body weight). Stop 3+ reps short of failure and adjust.`,
+        : `First session: a cautious starting estimate (about ${Math.round((ex.startRatio ?? 0.3) * LEVEL_FACTOR[p.level] * (older ? 0.6 : 1) * 100)}% of body weight). Stop 3+ reps short of failure and adjust.${/^barbell/i.test(ex.equipment) && w < 20 ? ' A standard bar weighs 20 kg: use a lighter fixed bar or dumbbells.' : ''}`,
       warning: sanityWarning(ex, w, p),
     };
   }

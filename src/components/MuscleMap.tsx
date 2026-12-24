@@ -30,7 +30,7 @@ export default function MuscleMap({ exerciseId }: { exerciseId: string }) {
         {['Front', 'Back'].map(t => <Text key={t} style={{ flex: 1, textAlign: 'center', color: C.faint, fontSize: 13, fontWeight: '700' }}>{t}</Text>)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        <Group title="Main muscles" color={C.prime} list={ex.primary} />
+        {ex.primary.length > 0 ? <Group title="Main muscles" color={C.prime} list={ex.primary} /> : <Text style={{ color: C.sub, fontSize: 14 }}>A resting pose: let every muscle relax.</Text>}
         {ex.secondary.length > 0 && <Group title="Helping muscles" color={C.help} list={ex.secondary} />}
       </View>
     </View>

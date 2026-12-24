@@ -2,6 +2,8 @@
 // `verified: false` marks cues drafted from common coaching practice that still need a
 // qualified coach's review before public release (the research could not source them).
 
+import { LIBRARY } from './library.generated';
+
 export type MuscleId =
   | 'chest' | 'frontDelt' | 'sideDelt' | 'rearDelt' | 'traps' | 'upperBack' | 'lats'
   | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'obliques' | 'lowerBack'
@@ -44,11 +46,13 @@ export interface Exercise {
   harder?: string;
   easier?: string;
   verified: boolean;
+  level?: 'beginner' | 'intermediate' | 'advanced';
 }
 
+const CATEGORY_LABEL_ORDER: Record<Category, 1> = { gym: 1, calisthenics: 1, yoga: 1, stretch: 1 };
 const RANGE_STRENGTH: [number, number] = [8, 12];
 
-export const EXERCISES: Exercise[] = [
+const CORE: Exercise[] = [
   // ─────────────── Gym ───────────────
   { id: 'barbell_squat', name: 'Barbell back squat', category: 'gym', mode: 'weighted', equipment: 'Barbell, rack', region: 'lower',
     primary: ['quads', 'glutes'], secondary: ['adductors', 'hamstrings', 'lowerBack', 'abs'],
@@ -213,6 +217,9 @@ export const EXERCISES: Exercise[] = [
     defaultSets: 2, defaultHold: 30, verified: true },
 ];
 
-export const byId = (id: string) => EXERCISES.find(e => e.id === id);
+/** the first 31, then the researched library in library.generated.ts */
+export const EXERCISES: Exercise[] = (Object.keys(CATEGORY_LABEL_ORDER) as Category[]).flatMap(c => [...CORE, ...LIBRARY].filter(e => e.category === c));
+const INDEX = new Map(EXERCISES.map(e => [e.id, e]));
+export const byId = (id: string) => INDEX.get(id);
 
 export const CATEGORY_LABEL: Record<Category, string> = { gym: 'Gym', calisthenics: 'Calisthenics', yoga: 'Yoga', stretch: 'Stretching' };

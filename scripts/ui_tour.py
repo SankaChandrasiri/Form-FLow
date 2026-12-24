@@ -19,7 +19,7 @@ with sync_playwright() as p:
     # schedule: biceps curl 50 kg × 3 sets (the user's example)
     pg.get_by_text('Schedule', exact=True).last.click()
     pg.get_by_text('+ Add exercise to').click()
-    pg.get_by_placeholder('Search exercises').fill('curl')
+    pg.get_by_label('Search exercises').fill('curl')
     pg.get_by_text('Dumbbell biceps curl').click()
     inputs = pg.locator('input[inputmode="decimal"]')
     inputs.nth(0).fill('50')   # weight
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.get_by_text('Add to 1 day').click()
     # a second item using the suggestion button
     pg.get_by_text('+ Add exercise to').click()
-    pg.get_by_placeholder('Search exercises').fill('squat')
+    pg.get_by_label('Search exercises').fill('squat')
     pg.get_by_text('Barbell back squat').click()
     pg.get_by_text('Suggest weight & intensity for me').click()
     time.sleep(0.3)

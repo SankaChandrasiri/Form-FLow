@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MOTIONS } from './motions';
-import type { Grip, Key, Limb, Motion, Pair, Prop, V3 } from './types';
+import type { Attach, Grip, Key, Limb, Motion, Pair, Prop, V3 } from './types';
 import { EXERCISES, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
 
 const D2R = Math.PI / 180;
@@ -38,13 +38,13 @@ function cyl(r: number, len: number, color: number, axis: 'x' | 'y' | 'z' = 'y',
 const ANKLE = 0.012;
 
 // ───────────────────────── keyframe resolution ─────────────────────────
-interface RLimb { mode: 'fk' | 'ik' | 'grip'; a: V3; b: number; end: V3; hasEnd: boolean; pole: V3; gy: number; gz: number }
-interface RKey { d: number; cue: string; work: boolean; p: V3; r: V3; spine: V3; neck: V3; bar: V3; la: RLimb; ra: RLimb; ll: RLimb; rl: RLimb }
+interface RLimb { mode: 'fk' | 'ik' | 'grip'; a: V3; b: number; end: V3; hasEnd: boolean; pole: V3; gy: number; gz: number; on?: 'chest' | 'hips' }
+interface RKey { d: number; cue: string; work: boolean; p: V3; r: V3; spine: V3; neck: V3; bar: V3; ex: V3; la: RLimb; ra: RLimb; ll: RLimb; rl: RLimb }
 
 function isPair(x: Pair): x is { l: Limb; r: Limb } { return (x as any).l !== undefined; }
 function toR(l: Limb, arm: boolean): RLimb {
   if ('fk' in l) return { mode: 'fk', a: [...l.fk] as V3, b: l.bend ?? 0, end: l.end ?? [0, 0, 0], hasEnd: !!l.end, pole: [0, 0, 1], gy: 0, gz: 0 };
-  if ('ik' in l) return { mode: 'ik', a: [...l.ik] as V3, b: 0, end: l.end ?? [0, 0, 0], hasEnd: !arm || !!l.end, pole: l.pole ?? (arm ? [0, -0.3, -1] : [0, 0, 1]), gy: 0, gz: 0 };
+  if ('ik' in l) return { mode: 'ik', a: [...l.ik] as V3, b: 0, end: l.end ?? [0, 0, 0], hasEnd: !arm || !!l.end, pole: l.pole ?? (arm ? [0, -0.3, -1] : [0, 0, 1]), gy: 0, gz: 0, on: l.on };
   const g = l as Grip;
   return { mode: 'grip', a: [g.grip, 0, 0], b: 0, end: [0, 0, 0], hasEnd: false, pole: g.pole ?? [0, -0.3, -1], gy: g.gy ?? 0.03, gz: g.gz ?? 0 };
 }
@@ -60,7 +60,7 @@ function pair(p: Pair, arm: boolean): [RLimb, RLimb] {
 
 export function resolve(m: Motion): RKey[] {
   let prev: RKey = {
-    d: 1, cue: '', work: false, p: [0, 0.99, 0], r: [0, 0, 0], spine: [0, 0, 0], neck: [0, 0, 0], bar: [0, 1, 0.2],
+    d: 1, cue: '', work: false, p: [0, 0.99, 0], r: [0, 0, 0], spine: [0, 0, 0], neck: [0, 0, 0], bar: [0, 1, 0.2], ex: [0, 0, NaN],
     la: toR({ fk: [0, 6, 0], bend: 8 }, true), ra: toR({ fk: [0, 6, 0], bend: 8 }, true),
     ll: toR({ fk: [0, 2, 0], bend: 2 }, false), rl: toR({ fk: [0, 2, 0], bend: 2 }, false),
   };
@@ -70,7 +70,7 @@ export function resolve(m: Motion): RKey[] {
     const r: RKey = {
       d: k.d, cue: k.cue ?? '', work: !!k.work,
       p: k.root?.p ?? prev.p, r: k.root?.r ?? (k.root?.p ? prev.r : prev.r),
-      spine: k.spine ?? prev.spine, neck: k.neck ?? prev.neck, bar: k.bar ?? prev.bar, la, ra, ll, rl,
+      spine: k.spine ?? prev.spine, neck: k.neck ?? prev.neck, bar: k.bar ?? prev.bar, ex: [k.shrug ?? prev.ex[0], k.wrist ?? prev.ex[1], k.pron ?? (Number.isNaN(prev.ex[2]) ? m.hand?.pron ?? 80 : prev.ex[2])], la, ra, ll, rl,
     };
     prev = r; return r;
   });
@@ -79,11 +79,11 @@ export function resolve(m: Motion): RKey[] {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lv = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 function lLimb(a: RLimb, b: RLimb, t: number): RLimb {
-  if (a.mode !== b.mode) return t < 0.5 ? a : b;
-  return { mode: a.mode, a: lv(a.a, b.a, t), b: lerp(a.b, b.b, t), end: lv(a.end, b.end, t), hasEnd: a.hasEnd || b.hasEnd, pole: lv(a.pole, b.pole, t), gy: lerp(a.gy, b.gy, t), gz: lerp(a.gz, b.gz, t) };
+  if (a.mode !== b.mode || a.on !== b.on) return t < 0.5 ? a : b;
+  return { mode: a.mode, a: lv(a.a, b.a, t), b: lerp(a.b, b.b, t), end: lv(a.end, b.end, t), hasEnd: a.hasEnd || b.hasEnd, pole: lv(a.pole, b.pole, t), gy: lerp(a.gy, b.gy, t), gz: lerp(a.gz, b.gz, t), on: a.on };
 }
 function lKey(a: RKey, b: RKey, t: number): RKey {
-  return { d: a.d, cue: a.cue, work: a.work, p: lv(a.p, b.p, t), r: lv(a.r, b.r, t), spine: lv(a.spine, b.spine, t), neck: lv(a.neck, b.neck, t), bar: lv(a.bar, b.bar, t), la: lLimb(a.la, b.la, t), ra: lLimb(a.ra, b.ra, t), ll: lLimb(a.ll, b.ll, t), rl: lLimb(a.rl, b.rl, t) };
+  return { d: a.d, cue: a.cue, work: a.work, p: lv(a.p, b.p, t), r: lv(a.r, b.r, t), spine: lv(a.spine, b.spine, t), neck: lv(a.neck, b.neck, t), bar: lv(a.bar, b.bar, t), ex: lv(a.ex, b.ex, t), la: lLimb(a.la, b.la, t), ra: lLimb(a.ra, b.ra, t), ll: lLimb(a.ll, b.ll, t), rl: lLimb(a.rl, b.rl, t) };
 }
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -93,24 +93,24 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 // through keyframes instead of stopping at each one; keys that repeat a pose (holds) get zero velocity.
 function flatLimb(l: RLimb, out: number[]) { out.push(...l.a, l.b, ...l.end, ...l.pole, l.gy, l.gz); }
 function flatten(k: RKey): number[] {
-  const o: number[] = [...k.p, ...k.r, ...k.spine, ...k.neck, ...k.bar];
+  const o: number[] = [...k.p, ...k.r, ...k.spine, ...k.neck, ...k.bar, ...k.ex];
   flatLimb(k.la, o); flatLimb(k.ra, o); flatLimb(k.ll, o); flatLimb(k.rl, o);
   return o;
 }
 function unflatLimb(tpl: RLimb, v: number[], i: number): [RLimb, number] {
   const g = (n: number) => v.slice(i, (i += n)) as unknown as V3;
   const a = g(3); const b = v[i++]; const end = g(3); const pole = g(3); const gy = v[i++]; const gz = v[i++];
-  return [{ mode: tpl.mode, hasEnd: tpl.hasEnd, a, b, end, pole, gy, gz }, i];
+  return [{ mode: tpl.mode, on: tpl.on, hasEnd: tpl.hasEnd, a, b, end, pole, gy, gz }, i];
 }
 function unflatten(tpl: RKey, v: number[]): RKey {
   let i = 0; const g = () => v.slice(i, (i += 3)) as unknown as V3;
-  const p = g(), r = g(), spine = g(), neck = g(), bar = g();
+  const p = g(), r = g(), spine = g(), neck = g(), bar = g(), ex = g();
   let la: RLimb, ra: RLimb, ll: RLimb, rl: RLimb;
   [la, i] = unflatLimb(tpl.la, v, i); [ra, i] = unflatLimb(tpl.ra, v, i);
   [ll, i] = unflatLimb(tpl.ll, v, i); [rl, i] = unflatLimb(tpl.rl, v, i);
-  return { ...tpl, p, r, spine, neck, bar, la, ra, ll, rl };
+  return { ...tpl, p, r, spine, neck, bar, ex, la, ra, ll, rl };
 }
-const sameModes = (a: RKey, b: RKey) => a.la.mode === b.la.mode && a.ra.mode === b.ra.mode && a.ll.mode === b.ll.mode && a.rl.mode === b.rl.mode;
+const sameModes = (a: RKey, b: RKey) => a.la.mode === b.la.mode && a.ra.mode === b.ra.mode && a.la.on === b.la.on && a.ra.on === b.ra.on && a.ll.mode === b.ll.mode && a.rl.mode === b.rl.mode;
 const near = (a: number[], b: number[]) => a.every((x, j) => Math.abs(x - b[j]) < 1e-6);
 
 /** Hermite tangent at key P1 (time t1) from its neighbours; zero next to a hold */
@@ -201,6 +201,9 @@ export class Player {
   barbell: THREE.Group | null = null;
   legSled: THREE.Group | null = null;
   cable: THREE.Line | null = null;
+  heldMid: THREE.Object3D | null = null;
+  moving: { o: THREE.Object3D; at: Attach; off: THREE.Vector3 }[] = [];
+  cables: { o: THREE.Mesh; from: THREE.Vector3; at: Attach }[] = [];
   keys: RKey[] = [];
   flats: number[][] = [];
   clock = 0;
@@ -304,12 +307,12 @@ export class Player {
     this.view2d = m.view2d ?? (m.camera && Math.abs(Math.sin((m.camera.az) * D2R)) < 0.5 ? 'front' : 'side');
     const pr = m.props ?? [];
     this.hand = m.hand ?? (pr.includes('barbell') || pr.includes('pullupBar') || pr.includes('latMachine') ? { kind: 'barX', pron: 80, curl: 1 }
-      : pr.includes('dipBars') ? { kind: 'barZ', pron: 80, curl: 1 } : { kind: 'free', pron: 80, curl: pr.includes('dumbbells') ? 1 : 0.2 });
+      : pr.includes('dipBars') ? { kind: 'barZ', pron: 80, curl: 1 } : { kind: 'free', pron: 80, curl: pr.includes('dumbbells') || pr.includes('dumbbellL') || pr.includes('kettlebell') ? 1 : pr.includes('goblet') ? 0.7 : 0.2 });
     // palms on the floor: straighten the scan's naturally curved fingers so the tips do not sink into the mat
     const floor = this.keys.some(k => [k.la, k.ra].some(r => r.mode === 'ik' && r.a[1] < 0.12));
     if (floor && this.hand.kind === 'free') this.hand = { ...this.hand, curl: -0.4 };
     this.rig.figure.setCurl(this.hand.curl);
-    this.rig.figure.setFloor(pr.includes('mat') ? 0.013 : 0.001);
+    this.rig.figure.setFloor(pr.includes('mat') || pr.includes('matX') ? 0.013 : 0.001);
     this.t = 0; this.lastSeg = -1;
     this.buildProps(m.props ?? []);
     this.paintMuscles();
@@ -328,7 +331,11 @@ export class Player {
       for (const n of [R.root, R.chest, R.lArm.upper, R.rArm.upper, R.lArm.lower, R.rArm.lower, R.lLeg.lower, R.rLeg.lower]) P.push(n.getWorldPosition(v()));
       P.push(R.neck.localToWorld(new THREE.Vector3(0, 0.30, 0.04)), R.neck.localToWorld(new THREE.Vector3(0, 0.16, 0.14)));
       for (const L of [R.lLeg, R.rLeg]) P.push(L.end.localToWorld(new THREE.Vector3(0, -0.06, 0.2)), L.end.localToWorld(new THREE.Vector3(0, -0.06, -0.08)));
-      for (const h of R.figure.palms) P.push(h.clone(), h.clone().add(new THREE.Vector3(0, 0.08, 0)));
+      const wt = this.dumbbells.length || this.heldMid ? 0.15 : 0.05;
+      for (const h of R.figure.palms) P.push(h.clone(), h.clone().add(new THREE.Vector3(wt, 0.1, wt * 0.5)), h.clone().add(new THREE.Vector3(-wt, wt > 0.1 ? -0.1 : 0, -wt * 0.5)));
+      for (const [x, y, z] of [[0.15, 0, -0.14], [-0.15, 0, -0.14], [0, 0, 0.12]]) P.push(R.root.localToWorld(new THREE.Vector3(x, y, z)));
+      for (const [x, z] of [[0.2, -0.12], [-0.2, -0.12], [0, 0.14]]) P.push(R.chest.localToWorld(new THREE.Vector3(x, 0.15, z)));
+      if (this.heldMid) P.push(this.heldMid.localToWorld(new THREE.Vector3(0, -0.26, 0)));
       if (this.motion?.props?.includes('barbell')) for (const s of [1, -1]) for (const y of [0.225, -0.225]) P.push(this.barPos.clone().add(new THREE.Vector3(s * 0.74, y, 0)));
     }
   }
@@ -348,7 +355,7 @@ export class Player {
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const d = this.reach.map(p => p.clone().sub(tgt));
       for (const q of d) { x0 = Math.min(x0, q.dot(rt)); x1 = Math.max(x1, q.dot(rt)); y0 = Math.min(y0, q.dot(up)); y1 = Math.max(y1, q.dot(up)); }
       tgt.addScaledVector(rt, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
-      r = Math.max(1.5, ...this.reach.map(p => { const q = p.clone().sub(tgt); return q.dot(n) + Math.max(Math.abs(q.dot(rt)) / th, Math.abs(q.dot(up)) / tv); }));
+      r = Math.max(2.1, ...this.reach.map(p => { const q = p.clone().sub(tgt); return q.dot(n) + Math.max(Math.abs(q.dot(rt)) / th, Math.abs(q.dot(up)) / tv); }));
     }
     this.controls.maxDistance = Math.max(7, r * 1.4);
     this.camera.position.copy(tgt).addScaledVector(n, r);
@@ -363,9 +370,22 @@ export class Player {
   }
 
   buildProps(props: Prop[]) {
-    const g = this.propsGroup; g.clear(); this.barbell = null; this.legSled = null; this.cable = null; this.dumbbells = [];
+    const g = this.propsGroup; g.clear(); this.barbell = null; this.legSled = null; this.cable = null; this.dumbbells = []; this.heldMid = null; this.moving = []; this.cables = [];
+    this.buildParts();
     for (const p of props) {
-      if (p === 'barbell') {
+      if (p === 'cableBar') {
+        const b = new THREE.Group(); b.add(cyl(0.014, 0.62, COL.metal, 'x', 0.3, 0.85)); for (const s of [1, -1]) { const t = cyl(0.021, 0.13, COL.plate, 'x'); t.position.x = s * 0.24; b.add(t); }
+        b.traverse(o => { o.userData.held = true; }); g.add(b); this.barbell = b;
+      } else if (p === 'kettlebell') {
+        const b = new THREE.Group(), iron = mat(0x23262c, 0.55, 0.25);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.098, 32, 24), iron); ball.position.y = -0.165; const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 28), iron); foot.position.y = -0.255;
+        const h = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.016, 12, 28, Math.PI * 1.25), iron); h.rotation.z = -Math.PI * 0.125; h.position.y = -0.062;
+        b.add(ball, foot, h); b.traverse(o => { o.castShadow = true; o.userData.held = true; }); g.add(b); this.heldMid = b; b.userData.hang = true;
+      } else if (p === 'goblet') {
+        const b = new THREE.Group(); b.add(cyl(0.016, 0.2, COL.metal, 'y', 0.3, 0.85));
+        for (const k of [1, -1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.075, 6), mat(0x1b1c1f, 0.5, 0.2)); w.position.y = k * 0.115; w.castShadow = true; b.add(w); }
+        b.traverse(o => { o.userData.held = true; }); g.add(b); this.heldMid = b;
+      } else if (p === 'barbell') {
         const b = new THREE.Group();
         b.add(cyl(0.014, 1.35, COL.metal, 'x', 0.3, 0.85));
         for (const s of [1, -1]) {
@@ -380,8 +400,8 @@ export class Player {
           const col = cyl(0.034, 0.03, COL.metal, 'x'); col.position.x = s * (x + 0.02); b.add(col);
         }
         g.add(b); this.barbell = b;
-      } else if (p === 'dumbbells') {
-        for (let i = 0; i < 2; i++) {
+      } else if (p === 'dumbbells' || p === 'dumbbellL') {
+        for (let i = 0; i < (p === 'dumbbells' ? 2 : 1); i++) {
           const d = new THREE.Group(); d.add(cyl(0.015, 0.18, COL.metal, 'x', 0.3, 0.85));
           for (const k of [1, -1]) for (const [R, L] of [[0.052, 0.056], [0.045, 0.074]]) {
             const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 6), mat(0x1b1c1f, 0.5, 0.2)); w.rotation.z = Math.PI / 2; w.position.x = k * 0.107; w.castShadow = true; d.add(w);
@@ -395,8 +415,8 @@ export class Player {
         const top = box(0.3, 0.07, 1.25, COL.wood); top.position.set(0, 0.415, 0.05); g.add(top);
         for (const z of [-0.45, 0.55]) { const leg = box(0.22, 0.38, 0.06, COL.frame); leg.position.set(0, 0.19, z); g.add(leg); }
         for (const s of [1, -1]) { const up = box(0.04, 1.1, 0.04, COL.frame); up.position.set(s * 0.5, 0.55, -0.25); up.userData.faint = true; g.add(up); }
-      } else if (p === 'mat') {
-        const m = box(0.72, 0.012, 2.3, COL.mat, 0.95, 0); m.position.set(0, 0.006, 0.08); g.add(m);
+      } else if (p === 'mat' || p === 'matX') {
+        const m = box(p === 'mat' ? 0.72 : 2.3, 0.012, p === 'mat' ? 2.3 : 0.72, COL.mat, 0.95, 0); m.position.set(0, 0.006, p === 'mat' ? 0.08 : 0.06); g.add(m);
       } else if (p === 'dipBars') {
         for (const s of [1, -1]) {
           const bar = cyl(0.022, 0.9, COL.metal, 'z'); bar.position.set(s * 0.26, 1.15, 0); g.add(bar);
@@ -434,6 +454,37 @@ export class Player {
         const lintel = box(1.32, 0.12, 0.14, 0xa98566); lintel.position.set(0, 2.2, 0.1); g.add(lintel);
       }
     }
+  }
+
+  /** benches, boxes, machines and cable towers described in the motion itself */
+  private buildParts() {
+    const g = this.propsGroup, T = { pad: COL.wood, frame: COL.frame, metal: COL.metal, plate: COL.plate, wall: 0xb4bcc8, box: 0xb98f63 };
+    const put = (o: THREE.Object3D, at: V3) => { o.position.set(...at); g.add(o); return o; };
+    for (const p of this.motion?.parts ?? []) {
+      const c = T[p.col ?? 'pad'], m = p.b ? box(...p.b, c) : cyl(p.c![0], p.c![1], c, p.c![2], 0.6, 0.2), h = new THREE.Group(); h.add(m);
+      if (p.rx) h.rotation.x = p.rx * D2R; if (p.rz) h.rotation.z = p.rz * D2R; put(h, p.at);
+      if (p.on) { this.moving.push({ o: h, at: p.on, off: new THREE.Vector3(...p.at) }); h.traverse(o => { o.userData.held = true; }); }
+    }
+    const seen = new Set<string>();
+    for (const c of this.motion?.cables ?? []) {
+      const [x, y, z] = c.from, k = `${x},${z}`;
+      if (!seen.has(k)) { // the tower stands just beyond the pulley, away from the figure
+        seen.add(k); const n = new THREE.Vector2(x, z).normalize();
+        const post = box(0.09, 2.25, 0.09, COL.frame); post.userData.faint = true; put(post, [x + n.x * 0.09, 1.125, z + n.y * 0.09]);
+        put(box(0.42, 0.04, 0.42, COL.frame), [x + n.x * 0.09, 0.02, z + n.y * 0.09]);
+      }
+      const wheel = cyl(0.045, 0.025, COL.plate, Math.abs(x) > Math.abs(z) ? 'z' : 'x'); put(wheel, [x, y, z]);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 1, 8), mat(0x3a4150, 0.6, 0.1)); w.userData.held = true; g.add(w);
+      this.cables.push({ o: w, from: new THREE.Vector3(x, y, z), at: c.to });
+    }
+  }
+
+  private where(a: Attach): THREE.Vector3 {
+    const P = this.rig.figure.palms, v = new THREE.Vector3(), w = new THREE.Vector3();
+    if (a === 'bar') return this.barPos.clone();
+    if (a === 'L' || a === 'R') return P[a === 'L' ? 0 : 1].clone();
+    if (a === 'hands') return P[0].clone().add(P[1]).multiplyScalar(0.5);
+    this.rig.lLeg.end.getWorldPosition(v); return a === 'ankleL' ? v : v.add(this.rig.rLeg.end.getWorldPosition(w)).multiplyScalar(0.5);
   }
 
   /** pose the rig at time t (seconds); returns the largest IK reach error */
@@ -484,6 +535,8 @@ export class Player {
 
     let bar = new THREE.Vector3(...k.bar);
     if (this.motion?.barAttach === 'back') bar = R.chest.localToWorld(R.lay.backBar.clone());
+    if (this.motion?.barAttach === 'front') bar = R.chest.localToWorld(R.lay.frontBar.clone());
+    const [shrug, wrist, pron] = k.ex, flat = this.motion?.palmsAt ?? 0;
     let err = 0;
     const gap = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const foot = [false, false], hands = [new THREE.Quaternion(), new THREE.Quaternion()];
@@ -496,6 +549,11 @@ export class Player {
     };
     const arm = (L: LimbNodes, r: RLimb, i: number) => {
       const H = this.hand;
+      if (r.on) { // measured from the body: turn into a point in the room
+        const n = r.on === 'chest' ? R.chest : R.root, p = n.localToWorld(new THREE.Vector3(...r.a)), d = new THREE.Vector3(...r.pole).applyQuaternion(n.getWorldQuaternion(new THREE.Quaternion()));
+        r = { ...r, a: [p.x, p.y, p.z], pole: [d.x, d.y, d.z] };
+      }
+      const lift = !!r.on;
       this.scap[i].identity(); L.upper.position.copy(R.lay.sh[i]); L.upper.updateMatrixWorld(true);
       const fore = () => new THREE.Vector3(0, -1, 0).applyQuaternion(L.lower.getWorldQuaternion(new THREE.Quaternion()));
       const at = r.mode === 'ik' ? new THREE.Vector3(...r.a) : bar.clone().add(new THREE.Vector3(L.side * r.a[0], 0, 0));
@@ -505,11 +563,12 @@ export class Player {
           // fist round a bar: fingers square to the bar, palm facing the way an overhand grip faces
           const bx = H.kind === 'barZ' ? new THREE.Vector3(0, 0, -L.side) : new THREE.Vector3(1, 0, 0);
           const hd = fore(); hd.addScaledVector(bx, -hd.dot(bx)); if (hd.lengthSq() < 1e-4) hd.set(0, 1, 0); hd.normalize();
-          return F.handOrientation(i, hd, H.kind === 'barZ' ? new THREE.Vector3(0, -1, 0).addScaledVector(new THREE.Vector3(L.side, 0, 0), -0.8) : new THREE.Vector3().crossVectors(bx, hd));
+          return F.handOrientation(i, hd, H.kind === 'barZ' ? new THREE.Vector3(0, -1, 0).addScaledVector(new THREE.Vector3(L.side, 0, 0), -0.8) : new THREE.Vector3().crossVectors(bx, hd).multiplyScalar(H.under ? -1 : 1));
         }
-        const q = F.naturalHand(i, L, H.pron);
-        if (r.mode === 'ik') {
-          const low = 1 - THREE.MathUtils.smoothstep(r.a[1], 0.09, 0.3);
+        const q = F.naturalHand(i, L, pron);
+        if (wrist) { const f = fore(), ax = f.clone().cross(F.palmDir(i, q)).normalize(); q.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, wrist * D2R)); }
+        if (r.mode === 'ik' && !lift) {
+          const low = 1 - THREE.MathUtils.smoothstep(r.a[1] - flat, 0.09, flat ? 0.16 : 0.3);
           if (low > 0) { // palm flat on the floor, fingers pointing where the arm or body points
             const hd = fore(); hd.y = 0; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())); up.y = 0;
             const prone = new THREE.Vector3(0, 0, 1).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion())).y < 0.3;
@@ -523,7 +582,7 @@ export class Player {
         if (r.mode === 'fk') { applyFK(L, r); L.upper.updateMatrixWorld(true); hands[i] = orient(); return 0; }
         let e = 0; const tgt = at.clone();
         for (let n = 0; n < 3; n++) {
-          if (n) { if (!held && r.a[1] > 0.12) break; tgt.copy(at); if (held) tgt.sub(F.palmOffset(i).applyQuaternion(hands[i])); else tgt.y = Math.max(0.034, r.a[1] - 0.035); }
+          if (n) { if (!held && (lift || r.a[1] - flat > 0.12)) break; tgt.copy(at); if (held) tgt.sub(F.palmOffset(i).applyQuaternion(hands[i])); else tgt.y = Math.max(flat + 0.034, r.a[1] - 0.035); }
           e = solveIK(L, tgt, r.pole, null, F.dims); hands[i] = orient();
         }
         return e;
@@ -533,7 +592,7 @@ export class Player {
       const d = new THREE.Vector3(0, -1, 0).applyQuaternion(L.upper.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(R.chest.getWorldQuaternion(new THREE.Quaternion()).invert());
       const el = Math.acos(THREE.MathUtils.clamp(-d.y, -1, 1)) / D2R, up = 0.301 * Math.max(0, el - 15);
       const back = THREE.MathUtils.clamp(-d.z, -0.3, 0.6) * 22; // drawn back when the elbow goes behind the body
-      this.scap[i].setFromEuler(new THREE.Euler(0, -L.side * back * D2R, L.side * up * D2R));
+      this.scap[i].setFromEuler(new THREE.Euler(0, -L.side * back * D2R, L.side * (up + shrug) * D2R));
       L.upper.position.copy(R.lay.sh[i]).sub(R.lay.sc[i]).applyQuaternion(this.scap[i]).add(R.lay.sc[i]);
       L.upper.updateMatrixWorld(true);
       SHORT.set(0, 0, 0); err = Math.max(err, solve()); gap[2 + i].copy(SHORT);
@@ -543,13 +602,14 @@ export class Player {
       err = 0;
       leg(R.lLeg, k.ll, 0); leg(R.rLeg, k.rl, 1); R.root.updateMatrixWorld(true);
       arm(R.lArm, k.la, 0); arm(R.rArm, k.ra, 1);
-      if (err < 0.003 || this.motion?.barAttach === 'back') break;
+      if (err < 0.003 || this.motion?.barAttach === 'back' || this.motion?.barAttach === 'front') break;
       const far = (a: THREE.Vector3, b: THREE.Vector3) => a.lengthSq() > 0 && b.lengthSq() > 0 ? a.clone().add(b).multiplyScalar(0.5) : a.clone().add(b);
       R.root.position.add(far(gap[0], gap[1])).add(far(gap[2], gap[3])); R.root.updateMatrixWorld(true);
     }
     R.root.updateMatrixWorld(true);
 
-    if (this.barbell) {
+    const hangs = this.motion?.barAttach === 'hands';
+    if (this.barbell && !hangs) {
       this.barbell.position.copy(bar);
       if (this.cable) {
         const pos = this.cable.geometry.attributes.position as THREE.BufferAttribute;
@@ -581,6 +641,19 @@ export class Player {
     if (lying > 0) tail.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI * 0.58, 0)), lying);
     F.update(R, this.scap, hands, foot, tail);
     this.dumbbells.forEach((d, i) => { d.position.copy(F.palms[i]); d.quaternion.copy(F.palmQ[i]); });
+    if (this.barbell && hangs) { bar = this.where('hands'); this.barbell.position.copy(bar); this.barbell.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), F.palms[0].clone().sub(F.palms[1]).normalize()); this.barPos.copy(bar); }
+    if (this.heldMid) {
+      const m = this.where('hands'); this.heldMid.position.copy(m);
+      if (this.heldMid.userData.hang) { // a kettlebell hangs in line with the arms
+        const d = m.clone().sub(R.lArm.upper.getWorldPosition(new THREE.Vector3()).add(R.rArm.upper.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5)).normalize();
+        this.heldMid.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
+      }
+    }
+    for (const p of this.moving) p.o.position.copy(this.where(p.at)).add(p.off);
+    for (const c of this.cables) {
+      const e = this.where(c.at), d = e.clone().sub(c.from), l = d.length();
+      c.o.position.copy(c.from).addScaledVector(d, 0.5); c.o.scale.set(1, l, 1); c.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l));
+    }
     this.lastErr = err;
     return err;
   }
@@ -627,7 +700,8 @@ export class Player {
   /** jump to the first key (start) or the key where the main work ends (finish) and pause */
   showPose(which: 'start' | 'finish') {
     // start = first key; finish = the opposite end of the movement (middle key of the loop)
-    const idx = which === 'start' ? 0 : Math.floor(this.keys.length / 2);
+    let idx = which === 'start' ? 0 : Math.floor(this.keys.length / 2);
+    if (idx && this.keys.length === 4 && near(this.flats[0], this.flats[2])) idx = 1; // side-to-side movements: show one side
     this.t = this.keys.slice(0, idx).reduce((s, k) => s + k.d, 0) + 1e-4;
     this.playing = false;
     this.lastSeg = -1;

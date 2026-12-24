@@ -1,0 +1,21 @@
+import { EXERCISES, MUSCLE_NAMES, byId } from '../src/data/exercises';
+import { MOTIONS } from '../src/anim/motions';
+import { equipOf, search } from '../src/logic/search';
+import { suggest } from '../src/logic/suggest';
+
+let fails = 0;
+const ok = (c: boolean, msg: string) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fails++; };
+const ids = EXERCISES.map(e => e.id), P = { name: 'T', bodyweightKg: 70, level: 'beginner' as const, age: 30 };
+ok(EXERCISES.length >= 150, `at least 150 exercises: ${EXERCISES.length}`);
+ok(new Set(ids).size === ids.length && new Set(EXERCISES.map(e => e.name)).size === ids.length, 'every id and name is used once');
+ok(ids.every(i => MOTIONS[i]), 'every exercise has a 3D movement: ' + ids.filter(i => !MOTIONS[i]));
+ok(Object.keys(MOTIONS).every(i => byId(i)), 'every movement belongs to an exercise');
+ok(ids.every(i => MOTIONS[i].keys.every(k => k.cue && k.cue.length <= 72)), 'every movement step has a short caption');
+ok(EXERCISES.every(e => [...e.primary, ...e.secondary].every(m => MUSCLE_NAMES[m]) && !e.primary.some(m => e.secondary.includes(m))), 'muscles are valid, never both main and helping');
+ok(EXERCISES.every(e => { const s = suggest(e, P, []); return s.sets > 0 && (e.mode === 'hold' ? s.holdSec! > 0 : s.reps! > 0) && (e.mode !== 'weighted' || (s.weightKg! > 0 && !s.warning)); }), 'a sensible first suggestion for every exercise');
+ok(EXERCISES.filter(e => e.mode === 'weighted' && e.id !== 'leg_press').every(e => suggest(e, P, []).weightKg! <= 40), 'no beginner is told to start above 40 kg (leg press sled aside)');
+ok(search(EXERCISES, { q: 'pushup' }).length >= 7, 'search: "pushup" finds push-ups');
+ok(search(EXERCISES, { q: 'biceps dumbbell' }).every(e => equipOf(e) === 'dumbbell'), 'search: two words narrow the list');
+ok(search(EXERCISES, { cat: 'yoga' }).length >= 25 && search(EXERCISES, { equip: 'none', muscles: ['abs'] }).length >= 8, 'filters work together');
+const n: Record<string, number> = {}; EXERCISES.forEach(e => { n[equipOf(e)] = (n[equipOf(e)] ?? 0) + 1; }); console.log(n);
+if (fails) { console.log(fails + ' failed'); process.exit(1); } else console.log('all passed');

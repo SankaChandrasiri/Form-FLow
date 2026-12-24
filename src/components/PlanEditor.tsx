@@ -1,12 +1,13 @@
 // Add or edit a scheduled exercise: weight, sets, reps / hold, effort and weekdays — entered manually,
 // with a one-tap suggestion from the user's own history.
-import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { byId, CATEGORY_LABEL, EXERCISES, type Category } from '../data/exercises';
+import React, { useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { byId, CATEGORY_LABEL } from '../data/exercises';
 import { sanityWarning, suggest } from '../logic/suggest';
 import type { PlanItem } from '../logic/types';
 import { useStore } from '../store';
 import { C, DAYS, uid } from '../theme';
+import ExerciseList from './ExerciseList';
 import { ExercisePic } from './MuscleMap';
 import { Btn, Chip, H2, NumField, Row, Sub } from './ui';
 
@@ -22,14 +23,11 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
   const [hold, setHold] = useState<number | undefined>(initial?.holdSec ?? ex?.defaultHold);
   const [weight, setWeight] = useState<number | undefined>(initial?.weightKg);
   const [rpe, setRpe] = useState<number | undefined>(initial?.targetRpe);
-  const [q, setQ] = useState('');
-  const [cat, setCat] = useState<Category | 'all'>('all');
   const [reason, setReason] = useState('');
 
   const pick = (id: string) => {
     const e = byId(id)!; setEx(id); setSets(e.defaultSets); setReps(e.defaultReps); setHold(e.defaultHold); setWeight(undefined); setReason('');
   };
-  const list = useMemo(() => EXERCISES.filter(e => (cat === 'all' || e.category === cat) && e.name.toLowerCase().includes(q.toLowerCase())), [q, cat]);
   const warning = ex ? sanityWarning(ex, weight, store.profile) : undefined;
 
   const autofill = () => {
@@ -56,26 +54,8 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
           <H2>{initial ? 'Edit exercise' : 'Add to schedule'}</H2>
           <Pressable onPress={onClose}><Text style={{ color: C.sub, fontSize: 16 }}>Cancel</Text></Pressable>
         </Row>
+        {!ex ? <ExerciseList onPick={pick} go="Add ›" /> : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 14 }} keyboardShouldPersistTaps="handled">
-          {!ex ? (
-            <>
-              <TextInput placeholder="Search exercises" placeholderTextColor={C.faint} value={q} onChangeText={setQ}
-                style={{ backgroundColor: C.card2, color: C.text, borderRadius: 12, padding: 12, fontSize: 16, borderWidth: 1, borderColor: C.line }} />
-              <Row style={{ flexWrap: 'wrap' }}>
-                <Chip label="All" on={cat === 'all'} onPress={() => setCat('all')} />
-                {(Object.keys(CATEGORY_LABEL) as Category[]).map(c => <Chip key={c} label={CATEGORY_LABEL[c]} on={cat === c} onPress={() => setCat(c)} />)}
-              </Row>
-              {list.map(e => (
-                <Pressable key={e.id} onPress={() => pick(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>
-                  <ExercisePic id={e.id} size={64} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>{e.name}</Text>
-                    <Sub>{CATEGORY_LABEL[e.category]} · {e.equipment}</Sub>
-                  </View>
-                </Pressable>
-              ))}
-            </>
-          ) : (
             <>
               <Pressable onPress={() => !initial && !presetExercise && setEx('')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <ExercisePic id={ex.id} size={88} />
@@ -112,8 +92,8 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
               <Btn title={initial ? 'Save changes' : `Add to ${days.length} day${days.length === 1 ? '' : 's'}`} onPress={save} disabled={!sets || days.length === 0} />
               {initial ? <Btn title="Remove from schedule" kind="danger" onPress={() => { store.removePlan(initial.id); onClose(); }} /> : null}
             </>
-          )}
         </ScrollView>
+        )}
       </View>
     </Modal>
   );

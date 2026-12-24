@@ -128,6 +128,7 @@ if (!test) {
     total: () => player.total,
     audit: () => player.audit(),
     ids: () => EXERCISES.map(e => e.id),
+    muscles: () => Object.fromEntries(EXERCISES.map(e => [e.id, [...e.primary].sort() + '|' + [...e.secondary].sort()])),
     /** pictures with no background, for scripts/figure_images.py */
     cut: () => { player.clear = true; player.scene.fog = null; player.renderer.setClearColor(0xffffff, 0); },
     /** standing upright, palms forward, drawn in ink like an anatomy chart */

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.get_by_placeholder('Name (optional)').fill('Test'); pg.screenshot(path=out / '1.png')
     pg.get_by_text('Get started').click(); pg.get_by_text('Schedule', exact=True).last.click()
     day = pg.evaluate("['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][(new Date().getDay()+6)%7]")
-    pg.get_by_text('+ Add exercise to').click(); pg.get_by_placeholder('Search exercises').fill('curl'); pg.get_by_text('Dumbbell biceps curl').click()
+    pg.get_by_text('+ Add exercise to').click(); pg.get_by_label('Search exercises').fill('curl'); pg.get_by_text('Dumbbell biceps curl').click()
     i = pg.locator('input[inputmode="decimal"]'); i.nth(0).fill('50'); i.nth(1).fill('3'); time.sleep(.3); pg.get_by_text('Add to 1 day').click()
     pg.get_by_text('Today', exact=True).last.click(); time.sleep(.4); pg.screenshot(path=out / '2.png')
     ok(pg.get_by_text('Dumbbell biceps curl').count() > 0, 'curl shows on ' + day)

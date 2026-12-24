@@ -3,7 +3,7 @@
 Workout planner for **gym, calisthenics, yoga and stretching** on Android and iPhone.
 
 - **2D illustrated muscle demos (2D button)**: anatomy-poster style male and female figures (red-orange muscles with fibre lines, white tendons, grey mannequin head, blue sportswear), in **side and front view**, animated from the same rig. Targets glow; "Targets" mode greys the other muscles.
-- **3D anatomical demos** for 31 exercises: real muscle anatomy, male and female, that you can rotate and zoom, play at 1×, ½× or ¼×, or step through phase by phase ("Learn"), with **Start** and **End** poses. Target muscles glow red (main) and orange (helpers).
+- **3D anatomical demos** for 171 exercises: real muscle anatomy, male and female, that you can rotate and zoom, play at 1×, ½× or ¼×, or step through phase by phase ("Learn"), with **Start** and **End** poses. Target muscles glow red (main) and orange (helpers).
 - **Muscles worked** front/back body map, check-mark technique cues and common mistakes on every exercise.
 - **Manual schedule**: add any exercise to any weekday with your own **weight (kg), sets, reps or hold time, and effort (RPE)**, e.g. *Biceps curl · 50 kg · 3 sets × 10*.
 - **Suggestions** for weight, reps and intensity from your own logs (double progression, ACSM 2–10% load steps, RPE adjustment for intermediate/advanced, stretch holds, deloads). Every suggestion says why, and your own numbers always come first.

@@ -82,6 +82,7 @@ export interface HandSpec {
   /** forearm turn from palm-forward, degrees (0 = supinated, 90 = palm to thigh, 160 = palm back) */
   pron: number;
   curl: number;
+  under?: boolean;
 }
 
 export class Figure {
@@ -191,8 +192,12 @@ float ffN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a =
       sc: [rel(v3(this.J.left.sc), sp.tho), rel(v3(this.J.right.sc), sp.tho)],
       /** where a back-squat bar rests, relative to the chest node */
       backBar: rel(new THREE.Vector3(0, 1.368, -0.022), sp.tho),
+      /** and a front-squat bar */
+      frontBar: rel(new THREE.Vector3(0, 1.372, 0.172), sp.tho),
     };
   }
+  /** the way the palm faces when the hand is turned to q */
+  palmDir(i: number, q: THREE.Quaternion) { return v3((i ? this.J.right : this.J.left).pn).applyQuaternion(q); }
 
   /** height of the surface the body rests on */
   setFloor(y: number) { this.u.uFloor.value = y; }
