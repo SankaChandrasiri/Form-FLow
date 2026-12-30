@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { byId, CATEGORY_LABEL } from '../data/exercises';
 import { sanityWarning, suggest } from '../logic/suggest';
 import type { PlanItem } from '../logic/types';
+import { timed } from '../logic/workout';
 import { useStore } from '../store';
 import { C, DAYS, uid } from '../theme';
 import ExerciseList from './ExerciseList';
@@ -39,9 +40,11 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
 
   const save = () => {
     if (!ex || !sets || days.length === 0) return;
+    const keep = initial && initial.exerciseId === ex.id ? initial : undefined, clock = timed(ex, keep);
     days.forEach((d, i) => store.upsertPlan({
+      ...(keep && d === initial!.day ? { circuit: keep.circuit, rest: keep.rest, roundRest: keep.roundRest, program: keep.program, repsList: keep.repsList && sets === keep.sets && reps === keep.reps ? keep.repsList : undefined } : {}),
       id: initial && i === 0 ? initial.id : uid(), exerciseId: ex.id, day: d, sets,
-      reps: ex.mode === 'hold' ? undefined : reps, holdSec: ex.mode === 'hold' ? hold : undefined,
+      reps: clock ? undefined : reps, holdSec: clock ? hold : undefined,
       weightKg: weight, targetRpe: rpe,
     }));
     onClose();
@@ -79,7 +82,7 @@ export default function PlanEditor({ visible, onClose, initial, presetExercise, 
                 <NumField label="Sets" value={sets} onChange={setSets} min={1} max={20} />
               </Row>
               <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                {ex.mode === 'hold'
+                {timed(ex, initial?.exerciseId === ex.id ? initial : undefined)
                   ? <NumField label={`Hold${ex.perSide ? ' per side' : ''}`} unit="s" value={hold} onChange={setHold} step={5} min={5} max={600} />
                   : <NumField label={`Reps${ex.perSide ? ' per side' : ''}`} value={reps} onChange={setReps} min={1} max={100} />}
                 <NumField label="Effort (RPE 1–10)" value={rpe} onChange={setRpe} min={1} max={10} step={0.5} decimals={1} />

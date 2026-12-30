@@ -46,6 +46,16 @@ export interface PlanItem {
   /** target effort, RPE 1–10 */
   targetRpe?: number;
   notes?: string;
+  /** reps for each set, when they differ (ladders) */
+  repsList?: number[];
+  /** seconds of rest after a set; inside a circuit: before the next exercise */
+  rest?: number;
+  /** items next to each other with the same value are one circuit: one set of each, then the next round */
+  circuit?: string;
+  /** seconds of rest after each round of a circuit */
+  roundRest?: number;
+  /** the ready-made program it came from (src/data/programs.ts) */
+  program?: string;
 }
 
 export interface SetLog {
@@ -63,6 +73,8 @@ export interface ExerciseLog {
   /** YYYY-MM-DD */
   date: string;
   sets: SetLog[];
+  /** a ladder or a timed set: not used to set the next goal */
+  special?: 'ladder' | 'timed';
   target?: { reps?: number; holdSec?: number; weightKg?: number };
 }
 

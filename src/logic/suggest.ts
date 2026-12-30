@@ -59,6 +59,7 @@ export function sanityWarning(ex: Exercise, weightKg: number | undefined, p: Pro
 
 /** history: this exercise's logs, most recent first */
 export function suggest(ex: Exercise, p: Profile, history: ExerciseLog[], plan?: Partial<PlanItem>, today = new Date().toISOString().slice(0, 10)): Suggestion {
+  history = history.filter(l => !l.special);
   if (ex.mode === 'weighted') return suggestWeighted(ex, p, history, plan, today);
   if (ex.mode === 'reps') return suggestReps(ex, p, history, plan);
   return suggestHold(ex, p, history, plan);

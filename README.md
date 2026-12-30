@@ -12,6 +12,7 @@ Workout planner for **gym, calisthenics, yoga and stretching** on Android and iP
 - **Muscle heat map** for the last 3, 7 or 30 days, and estimated 1-rep-max trend.
 - **Six colour themes** (docs/COLOURS.md).
 - **Accounts and database** (optional to use): each person signs in with email and password, and their plan and workouts are saved in Cloud Firestore under their own login. Works **offline** and catches up later. Setup: **docs/ACCOUNTS.md**. Without it the app has no login and keeps everything on the phone.
+- **24 ready-made programs** (`src/data/programs.ts`): classic gym splits, bodyweight, short circuits, gentle plans and film-role style sessions, each with an easier version and automatic swaps for level, equipment and sore areas. Circuits, ladders and timed moves run by themselves. Sources and changes: **docs/PROGRAMS.md**.
 - **Animated how-to slides** after installing (`src/screens/IntroScreen.tsx`), and again from Profile.
 
 Builds work like **Money Book**: GitHub Actions makes the Android APK + AAB and the iPhone build. No Mac is needed.

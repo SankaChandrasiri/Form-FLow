@@ -7,7 +7,7 @@ import { Enter, Pop, Tap } from '../motion';
 import { C } from '../theme';
 
 const R = 25, LEN = 2 * Math.PI * R;
-export default function RestTimer({ end, total, onChange, onStop }: { end: number; total: number; onChange(end: number, total: number): void; onStop(): void }) {
+export default function RestTimer({ end, total, quick, onChange, onStop }: { /** go on at once when the time is over */ quick?: boolean; end: number; total: number; onChange(end: number, total: number): void; onStop(): void }) {
   const [now, setNow] = useState(Date.now());
   const buzzed = useRef(false);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
@@ -15,8 +15,8 @@ export default function RestTimer({ end, total, onChange, onStop }: { end: numbe
   useEffect(() => {
     if (!over) { buzzed.current = false; return; }
     if (!buzzed.current) { buzzed.current = true; Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); }
-    const t = setTimeout(onStop, 6000); return () => clearTimeout(t);
-  }, [over, onStop]);
+    const t = setTimeout(onStop, quick ? 0 : 6000); return () => clearTimeout(t);
+  }, [over, onStop, quick]);
   const add = (s: number) => onChange(Math.max(Date.now(), end + s * 1000), Math.max(15, total + s));
   // a plain function, not a component: a new component on every tick would swallow taps
   const small = (t: string, l: string, on: () => void) => (

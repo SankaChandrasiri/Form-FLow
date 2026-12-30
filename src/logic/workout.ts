@@ -17,7 +17,17 @@ export interface Session {
 }
 
 export const startSets = (it: PlanItem, sg: Suggestion): SetLog[] =>
-  Array.from({ length: it.sets }, () => ({ weightKg: it.weightKg ?? sg.weightKg, reps: it.reps ?? sg.reps, holdSec: it.holdSec ?? sg.holdSec, done: false }));
+  Array.from({ length: it.sets }, (_, i) => {
+    const kg = it.weightKg ?? sg.weightKg, w = kg === undefined ? {} : { weightKg: kg };
+    return it.holdSec && !it.reps ? { ...w, holdSec: it.holdSec, done: false } : { ...w, reps: it.repsList?.[i] ?? it.reps ?? sg.reps, holdSec: it.holdSec ?? sg.holdSec, done: false };
+  });
+/** done by the clock: holds, and any exercise planned in seconds */
+export const timed = (ex: Exercise, it?: Pick<PlanItem, 'holdSec' | 'reps'>) => ex.mode === 'hold' || (!!it?.holdSec && !it.reps);
+/** "3 × 10", "2 × 30 s", "1 to 5 and back" */
+export const amount = (it: Pick<PlanItem, 'sets' | 'reps' | 'holdSec' | 'repsList'>, ex: Exercise) => {
+  const l = it.repsList; if (l) { const top = Math.max(...l); return l.length > 3 && l[0] === l[l.length - 1] ? `${l[0]} up to ${top} and back` : l.join(', ') + ' reps'; }
+  return `${it.sets} × ${timed(ex, it) ? `${it.holdSec ?? '–'} s` : it.reps ?? '–'}`;
+};
 
 /** seconds of rest: longest after heavy leg work, shortest after holds */
 export const restFor = (ex: Exercise, p?: Pick<Prefs, 'goal' | 'minutes'>) => {
@@ -25,7 +35,7 @@ export const restFor = (ex: Exercise, p?: Pick<Prefs, 'goal' | 'minutes'>) => {
   return p && (p.goal === 'fitness' || p.goal === 'weight' || p.minutes <= 20) ? Math.min(60, s) : s; // short sessions and fitness goals rest less
 };
 
-export const setText = (s: SetLog, hold: boolean) => (hold ? `${s.holdSec ?? '–'} s` : `${s.weightKg ? `${s.weightKg} kg × ` : ''}${s.reps ?? '–'}${s.weightKg ? '' : ' reps'}`);
+export const setText = (s: SetLog, hold: boolean) => (hold || (s.holdSec && !s.reps) ? `${s.holdSec ?? '–'} s` : `${s.weightKg ? `${s.weightKg} kg × ` : ''}${s.reps ?? '–'}${s.weightKg ? '' : ' reps'}`);
 
 /** what the user did for this set last time (the last set if there were fewer) */
 export const lastSet = (history: ExerciseLog[], i: number): SetLog | undefined => {
@@ -39,8 +49,33 @@ export function record(sets: SetLog[], history: ExerciseLog[]): { now: number; b
   return before > 0 && now > before + 0.4 ? { now, before } : null;
 }
 
-/** rough length in minutes: about 40 s of work per set plus the rests */
-export const minutes = (list: { ex: Exercise; sets: number }[], p?: Prefs) => Math.max(5, Math.round(list.reduce((t, { ex, sets }) => t + sets * ((ex.perSide ? 70 : 40) + restFor(ex, p)), 0) / 300) * 5);
+/** rest after this set, in seconds; undefined at the very end of the workout or when the next exercise follows at once */
+export function restAfter(items: PlanItem[], index: number, ex: Exercise, p?: Pick<Prefs, 'goal' | 'minutes'>): number {
+  const it = items[index]; if (!it.circuit) return it.rest ?? restFor(ex, p);
+  return items[index + 1]?.circuit === it.circuit ? it.rest ?? 0 : it.roundRest ?? 60;
+}
+/** in a circuit: where to go after a set is done. Same round, next exercise; then the next round; then the exercise after the circuit. */
+export function nextInCircuit(items: PlanItem[], index: number, sets: Record<string, SetLog[]>): number {
+  const c = items[index].circuit; if (!c) return index;
+  let a = index, b = index; while (items[a - 1]?.circuit === c) a--; while (items[b + 1]?.circuit === c) b++;
+  const left = (n: number) => { const s = sets[items[n].id]; return s ? s.filter(x => !x.done).length : items[n].sets; };
+  const most = Math.max(...Array.from({ length: b - a + 1 }, (_, k) => left(a + k)));
+  if (!most) return Math.min(b + 1, items.length - 1);
+  for (let k = 1; k <= b - a + 1; k++) { const n = a + ((index - a + k) % (b - a + 1)); if (left(n) === most) return n; }
+  return index;
+}
+/** the exercises of a day in groups: a circuit is one group, every other exercise its own */
+export function groups(items: PlanItem[]): PlanItem[][] {
+  const out: PlanItem[][] = [];
+  items.forEach((it, i) => { if (it.circuit && items[i - 1]?.circuit === it.circuit) out[out.length - 1].push(it); else out.push([it]); });
+  return out;
+}
+
+/** rough length in minutes: the work of each set plus the rests */
+export const minutes = (list: { ex: Exercise; sets: number; item?: PlanItem; rest?: number }[], p?: Prefs) => Math.max(5, Math.round(list.reduce((t, { ex, sets, item, rest }) => {
+  const one = item?.circuit ? (timed(ex, item) ? item.holdSec ?? 30 : Math.min(60, (item.repsList ? item.repsList.reduce((a, b) => a + b, 0) / item.repsList.length : item.reps ?? 10) * 2.5)) + 8 : 40;
+  return t + sets * (one * (ex.perSide ? 1.75 : 1) + (rest ?? restFor(ex, p)));
+}, 0) / 300) * 5);
 
 /** planned days of this week (Monday first) that have a logged workout */
 export function weekDone(plan: PlanItem[], logs: ExerciseLog[], today: string) {

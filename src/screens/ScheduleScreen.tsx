@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { byId, MUSCLE_NAMES } from '../data/exercises';
 import type { PlanItem } from '../logic/types';
+import { amount as say, timed } from '../logic/workout';
 import { useStore } from '../store';
 import { C, DAYS } from '../theme';
 import { Btn, Card, DayRow, H2, Row, Sub, Top } from '../components/ui';
@@ -11,11 +12,11 @@ import PlanEditor from '../components/PlanEditor';
 
 const detail = (it: PlanItem) => {
   const ex = byId(it.exerciseId)!;
-  const amount = ex.mode === 'hold' ? `${it.sets} × ${it.holdSec ?? '–'} s` : `${it.sets} sets × ${it.reps ?? '–'} reps`;
+  const amount = it.repsList || timed(ex, it) ? say(it, ex) : `${it.sets} sets × ${it.reps ?? '–'} reps`;
   return `${amount}${it.weightKg ? ` · ${it.weightKg} kg` : ''}${it.targetRpe ? ` · RPE ${it.targetRpe}` : ''}`;
 };
 
-export default function ScheduleScreen({ openExercise, makePlan, day, setDay }: { openExercise(id: string): void; makePlan(): void; day: number; setDay(d: number): void }) {
+export default function ScheduleScreen({ openExercise, makePlan, programs, day, setDay }: { openExercise(id: string): void; makePlan(): void; programs(): void; day: number; setDay(d: number): void }) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const store = useStore();
   const [editing, setEditing] = useState<{ item?: PlanItem; n: number } | null>(null);
@@ -31,12 +32,15 @@ export default function ScheduleScreen({ openExercise, makePlan, day, setDay }: 
           <H2>Plan my week</H2>
           <Sub style={{ marginBottom: 12 }}>Tell the app where you train, what equipment you have and what you want. It builds the week for you.</Sub>
           <Btn title={store.profile.prefs ? 'Make a new plan' : 'Build my plan'} kind={store.plan.length ? 'ghost' : 'primary'} onPress={makePlan} />
+          <View style={{ height: 8 }} />
+          <Btn title="Choose a ready-made program" kind="ghost" onPress={programs} />
         </Card>
         {items.length === 0 && <Card><Sub>No exercises on {DAYS[day]} yet.</Sub></Card>}
         {items.map(it => {
           const ex = byId(it.exerciseId)!;
           return (
             <Card key={it.id}>
+              {it.circuit ? <Text style={{ color: C.accent, fontSize: 13, fontWeight: '800', marginBottom: 6 }}>Circuit, {it.sets} rounds</Text> : null}
               <Row style={{ gap: 12 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}, open 3D demo`} onPress={() => openExercise(ex.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <ExercisePic id={ex.id} size={88} />

@@ -2,7 +2,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { byId, MUSCLE_NAMES, type MuscleId } from '../data/exercises';
-import { minutes, weekDone } from '../logic/workout';
+import { amount as say, minutes, restAfter, weekDone } from '../logic/workout';
 import BodyMap from '../components/BodyMap';
 import { ExercisePic } from '../components/MuscleMap';
 import { Btn, Card, DayRow, H2, Row, Sub, Top } from '../components/ui';
@@ -10,8 +10,8 @@ import { Enter, Grow, Tap } from '../motion';
 import { useStore } from '../store';
 import { C, DAYS, isoDate, todayIdx } from '../theme';
 
-export default function TodayScreen({ openExercise, makePlan, goSchedule, startWorkout, day, setDay }: {
-  openExercise(id: string): void; makePlan(): void; goSchedule(): void; startWorkout(day: number): void; day: number; setDay(d: number): void;
+export default function TodayScreen({ openExercise, makePlan, programs, goSchedule, startWorkout, day, setDay }: {
+  openExercise(id: string): void; makePlan(): void; programs(): void; goSchedule(): void; startWorkout(day: number): void; day: number; setDay(d: number): void;
 }) {
   const store = useStore();
   const items = store.plan.filter(p => p.day === day);
@@ -21,7 +21,7 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
   const doneToday = new Set(store.logs.filter(l => l.date === today).map(l => l.exerciseId));
   const isToday = day === todayIdx();
   const allDone = isToday && items.length > 0 && items.every(it => doneToday.has(it.exerciseId));
-  const list = items.map(it => ({ ex: byId(it.exerciseId)!, sets: it.sets }));
+  const list = items.map((it, i) => { const ex = byId(it.exerciseId)!; return { ex, sets: it.sets, item: it, rest: restAfter(items, i, ex, store.profile.prefs) }; });
 
   const work: Partial<Record<MuscleId, number>> = {}; list.forEach(({ ex, sets }) => { ex.primary.forEach(m => { work[m] = (work[m] ?? 0) + sets / 4; }); ex.secondary.forEach(m => { work[m] = (work[m] ?? 0) + sets / 8; }); });
 
@@ -46,7 +46,7 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
           <Card>
             <H2>{store.plan.length ? 'Rest day' : 'Start with a plan'}</H2>
             <Sub style={{ marginBottom: 14 }}>{store.plan.length ? `Nothing planned for ${DAYS[day]}. Rest is when muscles recover.` : 'Answer a few questions about your equipment, body and goals, and get a full week with warm-ups.'}</Sub>
-            {store.plan.length ? null : <View style={{ marginBottom: 10 }}><Btn title="Build my plan" kind="hero" onPress={makePlan} /></View>}
+            {store.plan.length ? null : <View style={{ marginBottom: 10, gap: 10 }}><Btn title="Build my plan" kind="hero" onPress={makePlan} /><Btn title="Choose a ready-made program" onPress={programs} /></View>}
             <Btn title={store.plan.length ? 'Plan a workout' : 'Choose exercises myself'} onPress={goSchedule} kind="ghost" />
           </Card>
         </Enter>
@@ -68,9 +68,10 @@ export default function TodayScreen({ openExercise, makePlan, goSchedule, startW
       )}
 
       {items.map((it, i) => {
-        const ex = byId(it.exerciseId)!; const amount = ex.mode === 'hold' ? `${it.sets} × ${it.holdSec ?? '–'} s` : `${it.sets} × ${it.reps ?? '–'}`;
+        const ex = byId(it.exerciseId)!; const amount = say(it, ex);
         return (
           <Enter key={it.id} delay={Math.min(i + 1, 6) * 40}>
+            {it.circuit && items[i - 1]?.circuit !== it.circuit ? <Text style={{ color: C.accent, fontSize: 15, fontWeight: '800', marginTop: 14 }}>Circuit: {it.sets} rounds, one set of each</Text> : null}
             <Tap to={0.985} accessibilityLabel={`${ex.name}, open 3D demo`} onPress={() => openExercise(ex.id)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
               <ExercisePic id={ex.id} size={76} />

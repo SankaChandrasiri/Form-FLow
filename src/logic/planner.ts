@@ -137,7 +137,7 @@ export function candidates(slot: Pattern[], prof: Profile, p: Prefs, logs: Exerc
 }
 
 const start = (e: Exercise, prof: Profile, p: Prefs) => suggest(e, prof, []).weightKg ?? 0;
-function weight(e: Exercise, prof: Profile, p: Prefs, logs: ExerciseLog[], reps?: number): number | undefined {
+export function startWeight(e: Exercise, prof: Profile, p: Prefs, logs: ExerciseLog[], reps?: number): number | undefined {
   if (e.mode !== 'weighted') return undefined;
   const w = suggest(e, prof, logs.filter(l => l.exerciseId === e.id).sort((a, b) => (a.date < b.date ? 1 : -1)), { reps }).weightKg;
   if (!w) return w;
@@ -147,7 +147,7 @@ function weight(e: Exercise, prof: Profile, p: Prefs, logs: ExerciseLog[], reps?
 const WHY: Partial<Record<Pattern, string>> = { squat: 'Main leg exercise', hinge: 'Back of the legs and hips', lunge: 'One leg at a time', hpush: 'Pushing strength', vpush: 'Shoulder strength', hpull: 'Balances the pushing', vpull: 'Back width and grip', core: 'Holds the middle steady', calf: 'Lower legs', biceps: 'Front of the arms', triceps: 'Back of the arms', delts: 'Rounds out the shoulders', chest: 'Extra chest work', glute: 'Hip strength', thigh: 'Extra thigh work', forearm: 'Grip', traps: 'Upper back', cardio: 'Gets the heart working', flow: 'Mobility and balance', stretch: 'Loosens tight areas' };
 
 export function toMove(e: Exercise, slot: Pattern[], prof: Profile, p: Prefs, logs: ExerciseLog[], main: boolean): Move {
-  const d = dose(e, prof, p, main), w = weight(e, prof, p, logs, d.reps);
+  const d = dose(e, prof, p, main), w = startWeight(e, prof, p, logs, d.reps);
   return { exerciseId: e.id, ...d, ...(w ? { weightKg: w } : {}), slot, why: WHY[PATTERN[e.id]] ?? '' };
 }
 
