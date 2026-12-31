@@ -109,7 +109,10 @@ jobs:
 
       - name: Check that Google login is inside the app
         run: |
-          unzip -p android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -aq "lk/formflow/googlelogin/GoogleLoginModule" || { echo "Google login is missing from the build." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          N=$(unzip -p android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac "lk/formflow/googlelogin/GoogleLoginModule" || true)
+          grep -m3 "google-login" build.log || true
+          echo "Found in the app: $N"
+          [ "${N:-0}" -gt 0 ] || { echo "Google login is missing from the build." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
 
       - name: Name the files with the build number
         run: |
