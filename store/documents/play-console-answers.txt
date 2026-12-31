@@ -17,7 +17,7 @@ Privacy policy: [YOUR PAGES LINK]/index.html (a public web page, not a PDF)
 Ads: No
 App access: "All or some functionality is restricted". Add one instruction:
   Name: Account (optional). Username and password: a test account you make in the app for Google's reviewers (never your own). Log one workout in it, and do not delete it
-  Note: "Sign-in is optional. Press 'Use without an account' to reach every feature. The account only saves data online."
+  Note: "Sign-in is optional. Press 'Use without an account' to reach every feature. The account only saves data online." Give the email and password account here, not a Google account
 Target age: 16-17, 18 and over (accounts are for people aged 16 or over)
 Appeals to children: No
 News app: No
@@ -28,7 +28,7 @@ Advertising ID: No (the app has no ads or analytics). If Play Console says the p
 Data safety (use these answers for a build with login and database on)
   Does your app collect or share any of the required user data types?  Yes
   Is all of the user data collected by your app encrypted in transit?  Yes
-  Account creation methods:  Username and password (the user name is an email address)
+  Account creation methods:  Username and password (the user name is an email address). Also tick OAuth when Google login is on
   Delete account URL:  [YOUR PAGES LINK]/delete-account.html
   Can users ask to delete some data without deleting the account?  Yes, Profile > Erase all (same link)
   Data types to tick. For each: Collected yes, Shared no, Processed ephemerally no, Optional ("Users can choose")

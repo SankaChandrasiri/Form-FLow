@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TextInput, V
 import { PRIVACY_URL } from '../cloud/config';
 import { sayError } from '../cloud/engine';
 import { MIN, weak } from '../cloud/password';
+import GoogleButton from '../components/GoogleButton';
 import { Logo } from '../components/Logo';
 import { Btn, H1, Sub } from '../components/ui';
 import { Pop, Tap } from '../motion';
@@ -17,7 +18,8 @@ export default function SignInScreen({ email: known, onGuest, onBack, onDone, st
   const [mode, setMode] = useState<'new' | 'in'>(known ? 'in' : start ?? 'new');
   const [email, setEmail] = useState(known ?? ''), [pw, setPw] = useState(''), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState<{ bad: boolean; text: string } | null>(null);
   const second = useRef<React.ComponentRef<typeof TextInput>>(null), isNew = mode === 'new';
-  const run = async (f: () => Promise<void>, done?: () => void) => { setBusy(true); setMsg(null); try { await f(); setBusy(false); done?.(); } catch (e) { setBusy(false); setMsg({ bad: true, text: sayError(e) }); } };
+  const run = async (f: () => Promise<void>, done?: () => void) => { setBusy(true); setMsg(null); try { await f(); setBusy(false); done?.(); } catch (e) { setBusy(false); if ((e as { code?: string }).code !== 'CANCELLED') setMsg({ bad: true, text: sayError(e) }); } };
+  const withGoogle = storage.auth?.google;
   const mail = () => { if (/^\S+@\S+\.\S+$/.test(email.trim())) return true; setMsg({ bad: true, text: 'Enter your email address, like name@example.com.' }); return false; };
   const go = () => {
     if (busy || !mail()) return;
@@ -33,7 +35,9 @@ export default function SignInScreen({ email: known, onGuest, onBack, onDone, st
         {onBack ? <Tap onPress={onBack} style={{ minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' }}><Text style={{ color: C.accent, fontSize: 16, fontWeight: '700' }}>‹ Back</Text></Tap> : null}
         <Pop from={0.7} style={{ alignSelf: 'flex-start', marginBottom: 14, marginLeft: -4 }}><Logo size={64} /></Pop>
         <H1>{isNew ? 'Create your account' : known ? 'Sign in again' : 'Welcome back'}</H1>
-        <Sub style={{ fontSize: 15.5, lineHeight: 22 }}>{isNew ? 'Your plan and workouts are saved to your account, so they are safe if you change your phone.' : known ? 'Your password is needed again. Nothing on this phone is lost.' : 'Sign in to get your plan and workouts back.'}</Sub>
+        <Sub style={{ fontSize: 15.5, lineHeight: 22 }}>{isNew ? 'Your plan and workouts are saved to your account, so they are safe if you change your phone.' : known ? 'Please sign in again. Nothing on this phone is lost.' : 'Sign in to get your plan and workouts back.'}</Sub>
+        {withGoogle ? <View style={{ marginTop: 18 }}><GoogleButton disabled={busy} onPress={() => run(withGoogle, onDone)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><Text style={{ color: C.sub, fontSize: 14 }}>or use your email</Text><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /></View></View> : null}
         <Text style={label}>Email</Text>
         <TextInput accessibilityLabel="Email" value={email} editable={!known && !busy} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" inputMode="email" autoComplete="email" textContentType="username" returnKeyType="next" onSubmitEditing={() => second.current?.focus()} style={[box, known ? { color: C.sub, backgroundColor: C.card2 } : null]} />
         <Text style={label}>Password</Text>

@@ -52,6 +52,11 @@ async function live() {
   await C.c.signOut(); ok(!C.acc.email && C.s.logs.length === 0 && ![...C.kv.m.values()].some(v => v.includes('plank')) && C.secret.m.size === 0, 'signing out leaves nothing on the phone');
   await C.c.signUp(other, 'another pass'); ok(C.s.logs.length === 0 && C.s.owner !== uid, 'the next person starts empty');
   const s2 = await api.signIn(other, 'another pass'); ok((await fail(() => api.pull(uid, s2.token, ''))) === 'PERMISSION_DENIED', 'and cannot read the first person');
+  // Google
+  const card = (sub: string, email: string) => JSON.stringify({ sub, email, email_verified: true }), gm = 'g' + mail, G = phone(); await G.c.start(); await G.c.google(card('s' + gm, gm)); ok(G.acc.email === gm && G.acc.google === true && G.acc.confirmed === true, 'Google makes an account that is already confirmed');
+  G.c.save({ ...G.s, logs: [{ id: 'gl1', exerciseId: 'plank', date: '2026-01-01', sets: [{ holdSec: 30, done: true }] }] }); await G.c.sync(); await G.c.signOut();
+  await G.c.google(card('s' + gm, gm)); ok(G.s.logs.length === 1, 'and brings the workouts back'); ok((await fail(() => G.c.remove(card('x' + gm, 'x' + gm)))) === 'OTHER_ACCOUNT' && G.s.logs.length === 1, 'another Google account cannot delete it');
+  await G.c.remove(card('s' + gm, gm)); ok(!G.acc.email, 'the same one can'); G.c.stop();
   // erase, reset, delete
   B.c.save({ ...DEFAULT }); ok(B.s.logs.length > 0 && Object.keys(B.s).length > 0 && (await records(uid)).length > 400, 'a leftover empty screen does not erase an account');
   await B.c.reset(mail); await B.c.reset('nobody' + mail); const oob = await (await post('/__oob')).json() as any; ok(oob.oobCodes.some((o: any) => o.email === mail), 'reset sends an email, and an unknown address gives the same answer');

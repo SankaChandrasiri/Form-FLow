@@ -19,6 +19,7 @@ jobs:
       # The login and database (docs/ACCOUNTS.md). Without the first two the app has no login and keeps everything on the phone.
       EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       EXPO_PUBLIC_PRIVACY_URL: ${{ secrets.PRIVACY_URL }}
     steps:
       - name: Get the code
@@ -117,6 +118,10 @@ jobs:
           val() { node -p "require('./firebase/project.json').$1 || ''"; }
           KEY="${EXPO_PUBLIC_FIREBASE_API_KEY:-$(val apiKey)}"; PROJECT="${EXPO_PUBLIC_FIREBASE_PROJECT_ID:-$(val projectId)}"; PRIVACY="${EXPO_PUBLIC_PRIVACY_URL:-$(val privacyUrl)}"
           if [ -z "$PRIVACY" ]; then echo "Privacy policy link: **missing**. Google Play needs it: add PRIVACY_URL." >> "$GITHUB_STEP_SUMMARY"; fi
+          GID="${EXPO_PUBLIC_GOOGLE_CLIENT_ID:-$(val googleClientId)}"
+          if [ -n "$GID" ]; then echo "Google login: **on**." >> "$GITHUB_STEP_SUMMARY"; else echo "Google login: **off**. Add GOOGLE_CLIENT_ID to switch it on." >> "$GITHUB_STEP_SUMMARY"; fi
+          SHA=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs FormFlow-$N.apk 2>/dev/null | grep -m1 'SHA-1' | sed 's/.*: //' | tr a-f A-F | sed 's/../&:/g; s/:$//') || true
+          echo "SHA-1 of this build's key, for Firebase (Google login): \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$KEY" ] && [ -n "$PROJECT" ]; then echo "Login and database: **on**." >> "$GITHUB_STEP_SUMMARY"
           else echo "Login and database: **off**. Add the secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID to switch them on (docs/ACCOUNTS.md)." >> "$GITHUB_STEP_SUMMARY"; fi
 

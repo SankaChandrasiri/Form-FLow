@@ -33,7 +33,7 @@ export class Cloud {
   private write(k: string, v: string) { this.writing = this.writing.then(() => this.kv.set(k, v)).then(() => this.h.onSaved(true), () => this.h.onSaved(false)); return this.writing; }
   private keep() { return this.user ? this.write(acct(this.user.uid), JSON.stringify(this.data)) : Promise.resolve(); }
   private show() { this.shown = true; this.h.onState({ ...fromDocs(this.data.docs), owner: this.user!.uid }, 'cloud'); }
-  private tell(state = this.state) { this.state = state; this.h.onAccount({ on: true, email: this.user?.email, confirmed: this.user?.ok, state }); }
+  private tell(state = this.state) { this.state = state; this.h.onAccount({ on: true, email: this.user?.email, confirmed: this.user?.ok, google: this.user?.google, state }); }
 
   async start() {
     let u: User | null = null;
@@ -131,7 +131,11 @@ export class Cloud {
     this.api.confirm(s.token).catch(() => {}); // training goes on while the email is not confirmed
   }
   async signIn(email: string, password: string) {
-    const s = await this.api.signIn(email.trim(), password);
+    await this.come(await this.api.signIn(email.trim(), password));
+  }
+  /** the same button makes a new account and opens an old one */
+  async google(token: string) { await this.come(await this.api.google(token)); }
+  private async come(s: Session) {
     if (this.user) { // the login had expired: carry on with what is on the phone
       if (this.user.uid !== s.user.uid) throw new CloudError('OTHER_ACCOUNT');
       this.user = s.user; this.token = s.token; this.until = s.until; this.tries = 0; await this.secret.set(USER, JSON.stringify(s.user));
@@ -157,10 +161,11 @@ export class Cloud {
     if (!force && Object.keys(this.data.queue).length) { await this.sync(); if (Object.keys(this.data.queue).length) throw new CloudError('UNSENT'); }
     await this.leave();
   }
-  /** deletes the records first, then the login; the password is asked again because this cannot be undone */
-  async remove(password: string) {
+  /** deletes the records first, then the login; the password (or Google) is asked again because this cannot be undone */
+  async remove(proof: string) {
     const u = this.user; if (!u) return;
-    const s = await this.api.signIn(u.email, password);
+    const s = u.google ? await this.api.google(proof) : await this.api.signIn(u.email, proof);
+    if (s.user.uid !== u.uid) throw new CloudError('OTHER_ACCOUNT');
     if (this.timer) clearTimeout(this.timer); if (this.running) await this.running;
     for (const wave of [0, 1]) { // the second look catches records without a time or saved a moment ago
       const ids = (await this.api.pull(u.uid, s.token, '')).map(r => r.id); if (wave && !ids.length) break;
@@ -180,5 +185,8 @@ export const sayError = (e: unknown) => ({
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes, or reset your password.',
   USER_DISABLED: 'This account has been switched off.',
   OPERATION_NOT_ALLOWED: 'Email login is not switched on for this app yet.', CONFIGURATION_NOT_FOUND: 'Login is not set up for this app yet.',
+  USE_PASSWORD: 'This email already has a FormFlow password. Sign in with your email and password.',
+  NO_GOOGLE_ACCOUNT: 'There is no Google account on this phone. Add one in the phone settings, or use your email.',
+  GOOGLE_FAILED: 'Google sign-in did not work. Try again, or use your email.', INVALID_IDP_RESPONSE: 'Google sign-in did not work. Try again, or use your email.',
   OTHER_ACCOUNT: 'That is a different account. Sign out first, then sign in with it.',
 } as Record<string, string>)[(e as CloudError)?.code] ?? 'Something went wrong. Try again in a moment.';

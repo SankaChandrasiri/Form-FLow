@@ -1,6 +1,6 @@
 # Login and database
 
-Each person can create an account with an email address and password. Their profile, plan and workouts are saved in **Cloud Firestore** (Google Firebase) under their own login. The app is ready for this; it needs a Firebase project that belongs to you.
+Each person can create an account with an email address and password, or with Google (Android). Their profile, plan and workouts are saved in **Cloud Firestore** (Google Firebase) under their own login. The app is ready for this; it needs a Firebase project that belongs to you.
 
 ## Set it up (about 15 minutes, free, no payment card)
 
@@ -27,6 +27,17 @@ A new account gets an email with a link to confirm the address. People can train
 
 The `apiKey` is not a password. It ends up inside every copy of the app and only says which project to talk to. The rules in step 5 protect the data.
 
+## Google login (Android)
+1. Firebase → **Authentication → Sign-in method → Add new provider → Google** → switch on, choose a support email → **Save**. Open Google there again → **Web SDK configuration** → copy the **Web client ID** (it ends in `.apps.googleusercontent.com`).
+2. Project settings → **Your apps → Add app → Android** → package name `lk.formflow.app` → **Register app**. The `google-services.json` file is not needed.
+3. In that Android app press **Add fingerprint** and add the SHA-1 of every key that signs the app:
+   - the one in the GitHub build summary (your upload key, or the debug key while no signing key is set), for the APK you install yourself
+   - **Google Play's own key**: after the first upload, Play Console shows it on the app signing page. Without it, Google login fails for everyone who installs from Google Play.
+4. Put the Web client ID in the GitHub secret `GOOGLE_CLIENT_ID`, or in `googleClientId` in `firebase/project.json`. Build again; the summary says **Google login: on**.
+5. Project settings → **Public-facing name**: `FormFlow`. People see this name in Google's window.
+
+The Google button is hidden while step 4 is empty, and on iPhone. Google's window opens on the phone itself; the app never sees the Google password. If an address already has a confirmed FormFlow password, Firebase may ask that person to use the password.
+
 ## See the data
 Firebase Console → Authentication lists the accounts; Firestore → `users` → an account's ID → `items` has the records: `profile`, `plan-…`, `log-…`. You can open everyone's records there, and they include health information, so give nobody else access to the project and look only when a user asks for help.
 
@@ -43,4 +54,4 @@ Firestore's free quota is 1 GB in total, and 50,000 reads and 20,000 writes a da
 - Deleting the account removes the records, then the login.
 - On the claude.ai page there is no email login: each viewer's data is already private to their own Claude account.
 
-Not included yet: Google or Apple sign-in, and checking that an email address is real. If you add Google sign-in, Apple's App Store rules may also ask for a privacy-friendly alternative such as Sign in with Apple.
+Not included yet: Google login on iPhone. Apple's App Store rules then also ask for a privacy-friendly alternative such as Sign in with Apple.

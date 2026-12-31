@@ -10,6 +10,7 @@ BEFORE THE FIRST UPLOAD
 [ ] Firebase project made: email login on, database made, rules published (docs/ACCOUNTS.md in the repository). Its two values are in the secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID, or in firebase/project.json
 [ ] The build summary says "Login and database: on"
 [ ] On a real phone: I made an account, logged a set, signed out, signed in again, and my set was there
+[ ] Google login, if used: the summary says "Google login: on", and it works in the APK
 [ ] The email that confirms the address arrived (look in spam too)
 [ ] A second account does not see the first one's data
 [ ] delete-account.html works with a test account
@@ -24,7 +25,8 @@ IN PLAY CONSOLE
 [ ] Every App content form is finished
 [ ] Name, descriptions, icon, feature graphic, 8 phone pictures, 6 tablet pictures (upload the same 6 for 7-inch and for 10-inch), alt texts
 [ ] YouTube video link (public or unlisted, ads off)
-[ ] Internal test: I installed the app from Google Play
+[ ] Google login, if used: the SHA-1 of Google Play's own signing key is added in Firebase
+[ ] Internal test: I installed the app from Google Play, and both kinds of login work
 [ ] Closed test: I invited 15 to 20 people, and 12 or more stayed opted in for 14 days in a row
 [ ] Feedback log filled in, and at least one update released
 [ ] Applied for production

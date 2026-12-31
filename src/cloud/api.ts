@@ -2,7 +2,7 @@
 import type { Doc } from '../logic/sync';
 
 export interface Conf { key: string; project: string; hosts: { auth: string; token: string; db: string } }
-export interface User { uid: string; email: string; refresh: string; /** the email address was confirmed */ ok?: boolean }
+export interface User { uid: string; email: string; refresh: string; /** the email address was confirmed */ ok?: boolean; /** signed in with Google, so there is no password to ask for */ google?: boolean }
 export interface Row { id: string; body: Doc | null; t: string }
 export class CloudError extends Error { constructor(public code: string) { super(code); } }
 
@@ -38,6 +38,11 @@ export function makeApi({ key, project, hosts }: Conf) {
   return {
     signUp: async (email: string, password: string) => session(await auth('signUp', { email, password, returnSecureToken: true })),
     signIn: async (email: string, password: string) => session(await auth('signInWithPassword', { email, password, returnSecureToken: true })),
+    google: async (token: string) => {
+      const j = await auth('signInWithIdp', { postBody: `id_token=${encodeURIComponent(token)}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true });
+      if (j.needConfirmation || !j.idToken) throw new CloudError('USE_PASSWORD'); // the address already has a password login
+      const s = session(j); return { ...s, user: { ...s.user, ok: !!j.emailVerified, google: true } };
+    },
     reset: (email: string) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }),
     confirm: (idToken: string) => auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken }),
     confirmed: async (idToken: string) => !!(await auth('lookup', { idToken })).users?.[0]?.emailVerified,
