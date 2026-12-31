@@ -114,7 +114,10 @@ jobs:
           rm -f "$RUNNER_TEMP/upload.keystore"
           echo "### Android build $N ready ✅" >> "$GITHUB_STEP_SUMMARY"
           echo "Download **FormFlow-apk-$N** below to install on your phone, or **FormFlow-aab-$N** for Google Play Console." >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$EXPO_PUBLIC_FIREBASE_API_KEY" ] && [ -n "$EXPO_PUBLIC_FIREBASE_PROJECT_ID" ]; then echo "Login and database: **on**." >> "$GITHUB_STEP_SUMMARY"
+          val() { node -p "require('./firebase/project.json').$1 || ''"; }
+          KEY="${EXPO_PUBLIC_FIREBASE_API_KEY:-$(val apiKey)}"; PROJECT="${EXPO_PUBLIC_FIREBASE_PROJECT_ID:-$(val projectId)}"; PRIVACY="${EXPO_PUBLIC_PRIVACY_URL:-$(val privacyUrl)}"
+          if [ -z "$PRIVACY" ]; then echo "Privacy policy link: **missing**. Google Play needs it: add PRIVACY_URL." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -n "$KEY" ] && [ -n "$PROJECT" ]; then echo "Login and database: **on**." >> "$GITHUB_STEP_SUMMARY"
           else echo "Login and database: **off**. Add the secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID to switch them on (docs/ACCOUNTS.md)." >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the APK (install on your phone to test)

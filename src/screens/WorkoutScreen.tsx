@@ -1,14 +1,17 @@
 // A workout in progress: one exercise at a time, one big button per set, rest timer, then a summary.
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { byId } from '../data/exercises';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { byId, MUSCLE_NAMES } from '../data/exercises';
 import { rampSets, warmupFor } from '../logic/planner';
 import { suggest } from '../logic/suggest';
+import { swapItem } from '../logic/swap';
 import type { ExerciseLog, SetLog } from '../logic/types';
 import { lastSet, nextInCircuit, record, restAfter, setText, startSets, timed, type Session } from '../logic/workout';
 import { ExercisePic } from '../components/MuscleMap';
 import WarmUp from '../components/WarmUp';
+import SwapSheet from '../components/SwapSheet';
 import SetClock from '../components/SetClock';
 import RestTimer from '../components/RestTimer';
 import { Btn, NumField, Row, Sub } from '../components/ui';
@@ -25,7 +28,10 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
   const [open, setOpen] = useState<number | null>(null);
   const [why, setWhy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
-  const items = useMemo(() => store.plan.filter(p => p.day === session?.day), [store.plan, session?.day]);
+  const items = useMemo(() => store.plan.filter(p => p.day === session?.day).map(p => session?.swaps?.[p.id] ?? p), [store.plan, session?.day, session?.swaps]);
+  const [swap, setSwap] = useState(false);
+  // the screen stays on during a workout
+  useEffect(() => { activateKeepAwakeAsync('workout').catch(() => {}); return () => { try { Promise.resolve(deactivateKeepAwake('workout')).catch(() => {}); } catch { /* not available */ } }; }, []);
   const index = Math.min(session?.index ?? 0, Math.max(0, items.length - 1));
   const it = items[index]; const ex = it && byId(it.exerciseId)!;
   const hist = useMemo(() => (ex ? store.logs.filter(l => l.exerciseId === ex.id).sort((a, b) => (a.date < b.date ? 1 : -1)) : []), [store.logs, ex]);
@@ -55,9 +61,18 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
     flow.current = !!it.circuit; patch(next, { ...(left && total ? { restEnd: Date.now() + total * 1000, restTotal: total } : { restEnd: undefined }), index: to }); setOpen(null); setWhy(false);
   };
   const go = (n: number) => { flow.current = false; setOpen(null); setWhy(false); setSession(s => s && { ...s, index: n }); };
+  const untick = (i: number) => { patch(sets.map((x, k) => (k === i ? { ...x, done: false } : x)), { restEnd: undefined }); setOpen(i); };
+  const change = (id: string, always: boolean) => {
+    const next = swapItem(it, byId(id)!, store.profile, store.logs), planned = store.plan.find(p => p.id === it.id)!;
+    if (always) store.upsertPlan(next);
+    setSession(s => { if (!s) return s; const { [it.id]: _a, ...keep } = s.sets, { [it.id]: _b, ...other } = s.swaps ?? {}; return { ...s, sets: keep, swaps: always || planned.exerciseId === id ? other : { ...other, [it.id]: next } }; });
+    setSwap(false); setOpen(null); setWhy(false);
+  };
+  const left = items.reduce((n, o, k) => n + (k === index ? sets : session.sets[o.id] ?? Array(o.sets).fill({ done: false })).filter(s => !s.done).length, 0);
+  const askFinish = () => (anyDone && left ? notify('Finish now?', `${left} set${left > 1 ? 's are' : ' is'} not done. Only the sets you ticked are saved.`, [{ text: 'Keep going' }, { text: 'Finish and save', onPress: finish }]) : finish());
   const finish = () => {
     const logs: ExerciseLog[] = items.filter(o => session.sets[o.id]?.some(x => x.done)).map(o => {
-      const all = session.sets[o.id]; return { id: uid(), exerciseId: o.exerciseId, date: session.date, sets: all.filter(x => x.done), ...(o.repsList ? { special: 'ladder' as const } : timed(byId(o.exerciseId)!, o) && byId(o.exerciseId)!.mode !== 'hold' ? { special: 'timed' as const } : {}), target: { reps: all[0].reps, holdSec: all[0].holdSec, weightKg: all[0].weightKg } };
+      const all = session.sets[o.id]; return { id: uid(), exerciseId: o.exerciseId, date: session.date, ...(session.swaps?.[o.id] ? { planned: store.plan.find(p => p.id === o.id)?.exerciseId } : {}), sets: all.filter(x => x.done), ...(o.repsList ? { special: 'ladder' as const } : timed(byId(o.exerciseId)!, o) && byId(o.exerciseId)!.mode !== 'hold' ? { special: 'timed' as const } : {}), target: { reps: all[0].reps, holdSec: all[0].holdSec, weightKg: all[0].weightKg } };
     });
     if (!logs.length) { notify('No sets done yet', 'Finish at least one set to save this workout.', [{ text: 'Keep going' }, { text: 'Leave workout', danger: true, onPress: () => { setSession(null); onExit(); } }]); return; }
     const records = logs.flatMap(l => { const r = record(l.sets, store.history(l.exerciseId)); return r ? [{ name: byId(l.exerciseId)!.name, ...r }] : []; });
@@ -75,9 +90,9 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ backgroundColor: C.head, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Tap onPress={onExit} accessibilityLabel="Close, keep my progress" style={{ minHeight: 44, minWidth: 64, justifyContent: 'center' }}><Text style={{ color: C.onHead, fontSize: 16, fontWeight: '700' }}>‹ Today</Text></Tap>
+          <Tap onPress={onExit} accessibilityLabel="Close, keep my progress" style={{ minHeight: 48, minWidth: 64, justifyContent: 'center' }}><Text style={{ color: C.onHead, fontSize: 16, fontWeight: '700' }}>‹ Today</Text></Tap>
           <Text style={{ color: C.headSub, fontSize: 15, fontWeight: '600' }}>Exercise {index + 1} of {items.length}</Text>
-          <Tap onPress={finish} style={{ minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end' }}><Text style={{ color: C.onHead, fontSize: 16, fontWeight: '700' }}>Finish</Text></Tap>
+          <Tap onPress={askFinish} style={{ minHeight: 48, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end' }}><Text style={{ color: C.onHead, fontSize: 16, fontWeight: '700' }}>Finish</Text></Tap>
         </Row>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
           {items.map((o, n) => {
@@ -93,15 +108,16 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
             <ExercisePic id={ex.id} size={124} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.5, lineHeight: 28 }}>{ex.name}</Text>
-              <Text style={{ color: C.accent, fontSize: 15, fontWeight: '700', marginTop: 6 }}>Watch 3D demo ›</Text>
+              <Sub style={{ marginTop: 4, fontSize: 15 }}>{ex.primary.slice(0, 2).map(m => MUSCLE_NAMES[m].replace(/ \(.*/, '')).join(', ')}</Sub>
             </View>
           </Tap>
 
+          <Row style={{ marginTop: 12 }}><Btn title="3D demo" kind="ghost" small onPress={() => openExercise(ex.id)} />{sets.some(s => s.done) ? null : <Btn title="Swap exercise" kind="ghost" small onPress={() => setSwap(true)} />}</Row>
           {loop.length ? <View style={{ marginTop: 14, borderRadius: 14, padding: 12, backgroundColor: C.card2 }}><Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>Circuit: {it.sets} rounds of {loop.length} exercises</Text><Sub>One set here, then the app moves you to the next exercise.{it.roundRest ? ` Rest after each round.` : ''}</Sub></View> : null}
           {fixed ? <View style={{ height: 4 }} /> : <View style={{ marginTop: 16, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
             <Row>
-              <Tap onPress={() => setWhy(!why)} accessibilityState={{ expanded: why }} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-                <Text style={{ color: C.sub, fontSize: 13, fontWeight: '600' }}>Suggested today · <Text style={{ textDecorationLine: 'underline' }}>{why ? 'hide' : 'why?'}</Text></Text>
+              <Tap onPress={() => setWhy(!why)} accessibilityState={{ expanded: why }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
+                <Text style={{ color: C.sub, fontSize: 14, fontWeight: '600' }}>Suggested today · <Text style={{ textDecorationLine: 'underline' }}>{why ? 'hide' : 'why?'}</Text></Text>
                 <Text style={{ color: C.text, fontSize: 17, fontWeight: '700' }}>{suggested}</Text>
               </Tap>
               {!same && !finished && <Btn title="Use this" small kind="ghost" onPress={() => patch(sets.map(s => (s.done ? s : { ...s, weightKg: sg.weightKg, reps: sg.reps, holdSec: sg.holdSec })))} />}
@@ -120,21 +136,22 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
                     <View style={{ borderRadius: 18, borderWidth: 2, borderColor: C.accent, padding: 14, gap: 12, backgroundColor: C.card }}>
                       <Row style={{ justifyContent: 'space-between' }}>
                         <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>{word} {i + 1}</Text>
-                        <Text style={{ color: C.sub, fontSize: 14 }}>{prev ? `Last time ${setText(prev, hold)}` : 'First time'}</Text>
+                        <Text style={{ color: C.sub, fontSize: 16, fontWeight: '600' }}>{prev ? `Last time ${setText(prev, hold)}` : 'First time'}</Text>
                       </Row>
                       <Row style={{ alignItems: 'flex-start' }}>
-                        {ex.mode === 'weighted' && <NumField label="kg" value={s.weightKg} onChange={v => upd(i, { weightKg: v })} step={ex.region === 'lower' ? 2.5 : 1} decimals={1} />}
-                        {hold ? <NumField label="seconds" value={s.holdSec} onChange={v => upd(i, { holdSec: v })} step={5} /> : <NumField label={ex.perSide ? 'reps per side' : 'reps'} value={s.reps} onChange={v => upd(i, { reps: v })} />}
+                        {ex.mode === 'weighted' && <NumField big label="kg" value={s.weightKg} onChange={v => upd(i, { weightKg: v })} step={ex.region === 'lower' ? 2.5 : 1} decimals={1} />}
+                        {hold ? <NumField big label="seconds" value={s.holdSec} onChange={v => upd(i, { holdSec: v })} step={5} /> : <NumField big label={ex.perSide ? 'reps per side' : 'reps'} value={s.reps} onChange={v => upd(i, { reps: v })} />}
                       </Row>
                       {hold && !s.done && s.holdSec ? <SetClock key={it.id + i} seconds={s.holdSec} sides={ex.perSide ? 2 : 1} auto={flow.current && !session.restEnd} wait={!!session.restEnd} onDone={() => tick(i)} />
-                        : <Btn title={s.done ? 'Save set' : 'Set done'} kind="hero" onPress={() => (s.done ? setOpen(null) : tick(i))} />}
+                        : s.done ? <Row><View style={{ flex: 1 }}><Btn title="Not done" kind="ghost" onPress={() => untick(i)} /></View><View style={{ flex: 1 }}><Btn title="Save" onPress={() => setOpen(null)} /></View></Row>
+                        : <Btn tall title={`${word} ${i + 1} done`} kind="hero" onPress={() => tick(i)} />}
                     </View>
                   </Enter>
                 );
               }
               return (
                 <Tap key={'c' + i} to={0.985} onPress={() => setOpen(i)} accessibilityLabel={`${word} ${i + 1}, ${setText(s, hold)}, ${s.done ? 'done, change it' : 'not done yet'}`}
-                  style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: s.done ? C.goodBg : C.card2 }}>
+                  style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: s.done ? C.goodBg : C.card2 }}>
                   <Text style={{ color: s.done ? C.good : C.sub, fontSize: 15, fontWeight: '700', width: word === 'Set' ? 46 : 66 }}>{word} {i + 1}</Text>
                   <Text style={{ color: C.text, fontSize: 17, fontWeight: '700', flex: 1 }}>{setText(s, hold)}</Text>
                   {s.done
@@ -169,9 +186,10 @@ export default function WorkoutScreen({ onExit, openExercise }: { onExit(): void
         {session.restEnd ? <RestTimer end={session.restEnd} total={session.restTotal ?? 90} quick={!!it.circuit && (session.restTotal ?? 90) <= 30} onStop={stopRest} onChange={(restEnd, restTotal) => setSession(s => s && { ...s, restEnd, restTotal })} /> : null}
         <Row>
           {index > 0 && <View style={{ flex: 1 }}><Btn title="Previous" kind="ghost" onPress={() => go(index - 1)} /></View>}
-          <View style={{ flex: 2 }}><Btn title={last ? 'Finish workout' : `Next: ${byId(items[index + 1].exerciseId)!.name}`} kind={finished ? 'primary' : 'ghost'} onPress={() => (last ? finish() : go(index + 1))} /></View>
+          <View style={{ flex: 2 }}><Btn title={last ? 'Finish workout' : `Next: ${byId(items[index + 1].exerciseId)!.name}`} kind={finished ? 'primary' : 'ghost'} onPress={() => (last ? askFinish() : go(index + 1))} /></View>
         </Row>
       </View>
+      {swap ? <SwapSheet ask item={it} inDay={items.map(o => o.exerciseId)} onClose={() => setSwap(false)} onPick={change} /> : null}
     </View>
   );
 }

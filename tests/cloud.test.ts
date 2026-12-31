@@ -42,6 +42,8 @@ async function live() {
   await post('/__down', '1'); A.edit(s => ({ ...s, plan: [plan(7)] })); await until(() => A.acc.state === 'offline', 'works without internet'); ok(sayError({ code: await fail(() => A.c.signOut()) }) !== '' && A.where === 'cloud', 'signing out with unsent changes is stopped');
   const A2 = phone(A.kv, A.secret); A.c.stop(); await A2.c.start(); ok(A2.s.plan.length === 1 && A2.s.owner === uid, 'opening the app offline shows everything');
   await post('/__down', '0'); await A2.c.sync(true); ok(A2.acc.state === 'saved' && (await records(uid)).some(([k, v]) => k.includes(id(7)) && v.fields.d), 'and it is sent when the internet is back');
+  // confirming the email
+  const codes = (await (await post('/__oob')).json() as any).oobCodes.filter((o: any) => o.email === mail && o.requestType === 'VERIFY_EMAIL'); ok(codes.length >= 1 && !A2.acc.confirmed, 'sign-up sends a link to confirm the email'); await fetch(codes[codes.length - 1].oobLink); await A2.c.sync(true); ok(A2.acc.confirmed === true, 'and the app notices when it was opened');
   // edited on both phones
   B.edit(s => ({ ...s, profile: { ...s.profile, name: 'B' } })); A2.edit(s => ({ ...s, logs: [log(8), ...s.logs] })); await nap(600); await B.c.sync(true); await A2.c.sync(true); ok(A2.s.profile.name === 'B' && B.s.logs.length === 3 && B.s.plan.length === 1, 'changes on two phones both survive');
   // many records come in pages

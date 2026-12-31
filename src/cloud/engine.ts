@@ -33,7 +33,7 @@ export class Cloud {
   private write(k: string, v: string) { this.writing = this.writing.then(() => this.kv.set(k, v)).then(() => this.h.onSaved(true), () => this.h.onSaved(false)); return this.writing; }
   private keep() { return this.user ? this.write(acct(this.user.uid), JSON.stringify(this.data)) : Promise.resolve(); }
   private show() { this.shown = true; this.h.onState({ ...fromDocs(this.data.docs), owner: this.user!.uid }, 'cloud'); }
-  private tell(state = this.state) { this.state = state; this.h.onAccount({ on: true, email: this.user?.email, state }); }
+  private tell(state = this.state) { this.state = state; this.h.onAccount({ on: true, email: this.user?.email, confirmed: this.user?.ok, state }); }
 
   async start() {
     let u: User | null = null;
@@ -70,6 +70,7 @@ export class Cloud {
           await this.send(u);
           if (this.wantPull) { this.wantPull = false; try { await this.fetchNew(u); } catch (e) { this.wantPull = true; throw e; } }
           if (this.user !== u) break;
+          if (pull && !u.ok) await this.look(u);
           this.tries = 0; this.tell(Object.keys(this.data.queue).length ? 'sending' : 'saved');
           if (Object.keys(this.data.queue).length) this.again = true;
         } catch (e) {
@@ -91,6 +92,9 @@ export class Cloud {
     if (r.refresh && r.refresh !== u.refresh) { u.refresh = r.refresh; await this.secret.set(USER, JSON.stringify(u)); }
     return r.token;
   }
+  /** has the confirmation link been opened? */
+  private async look(u: User) { try { if (await this.api.confirmed(await this.pass(u))) { u.ok = true; await this.secret.set(USER, JSON.stringify(u)); } } catch { /* asked again next time */ } }
+  async confirm() { if (this.user) await this.api.confirm(await this.pass(this.user)); }
   private async send(u: User) {
     for (;;) {
       const ops = Object.entries(this.data.queue).slice(0, 200) as [string, Doc | null][];
@@ -124,6 +128,7 @@ export class Cloud {
   async signUp(email: string, password: string) {
     const s = await this.api.signUp(email.trim(), password), docs = toDocs(this.guest);
     await this.enter(s, { docs, queue: { ...docs }, cursor: '' });
+    this.api.confirm(s.token).catch(() => {}); // training goes on while the email is not confirmed
   }
   async signIn(email: string, password: string) {
     const s = await this.api.signIn(email.trim(), password);

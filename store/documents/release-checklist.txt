@@ -1,27 +1,36 @@
 BEFORE THE FIRST UPLOAD
-[ ] Name decided (FormFlow is a registered US trademark for form software)
+[ ] Name decided (FORMFLOW is listed as an active US trademark for form software; ask a trademark professional)
+[ ] App ID decided: lk.formflow.app cannot change after the first upload
+[ ] Play support answered: a personal account is fine for this app
 [ ] The app opens and runs well on my own phone (install the APK)
 [ ] A coach has checked the exercise steps and mistakes
 [ ] BodyParts3D publisher confirmed that CC BY 4.0 covers release 3.0 (letter-to-bodyparts3d.txt)
-[ ] Signing key made and saved in two private places; the four GitHub secrets are set
+[ ] Signing key made and saved in two private places; the four GitHub secrets are set. Use make-signing-key.sh; the GitHub workflow for this stops in a public repository
 [ ] The build summary does not say "debug key"
-[ ] Firebase project made: email login on, database made, rules published (docs/ACCOUNTS.md in the repository)
+[ ] Firebase project made: email login on, database made, rules published (docs/ACCOUNTS.md in the repository). Its two values are in the secrets FIREBASE_API_KEY and FIREBASE_PROJECT_ID, or in firebase/project.json
 [ ] The build summary says "Login and database: on"
 [ ] On a real phone: I made an account, logged a set, signed out, signed in again, and my set was there
+[ ] The email that confirms the address arrived (look in spam too)
 [ ] A second account does not see the first one's data
 [ ] delete-account.html works with a test account
-[ ] Both web pages (privacy policy, delete account) are online and have no [ ] marks left
+[ ] Both web pages (privacy policy, delete account) are online and have no [ ] marks left (node scripts/fill_pages.mjs fills them in)
+[ ] Their link is in PRIVACY_URL or firebase/project.json; the build summary does not say "missing", and Profile > Privacy opens it
 
 IN PLAY CONSOLE
-[ ] Account and phone verified
+[ ] Identity, address, phone number and Android device verified, whichever Google asks for
+[ ] The app ID lk.formflow.app shows as registered to me, if Play Console asks for it
+[ ] After the upload, App bundle explorer shows target API 36 and no 16 KB warning
+[ ] A test account for Google's reviewers is written in App access
 [ ] Every App content form is finished
-[ ] Name, descriptions, icon, feature graphic, 8 phone pictures, 6 tablet pictures, alt texts
+[ ] Name, descriptions, icon, feature graphic, 8 phone pictures, 6 tablet pictures (upload the same 6 for 7-inch and for 10-inch), alt texts
 [ ] YouTube video link (public or unlisted, ads off)
 [ ] Internal test: I installed the app from Google Play
-[ ] Closed test: 12 or more testers opted in for 14 days in a row
+[ ] Closed test: I invited 15 to 20 people, and 12 or more stayed opted in for 14 days in a row
 [ ] Feedback log filled in, and at least one update released
 [ ] Applied for production
 
 AFTER APPROVAL
-[ ] Production release with the tested .aab, countries chosen, 20% first
-[ ] Checked crashes and reviews daily for one week, then 100%
+[ ] Promoted the tested version inside Play Console (Test and release > Closed testing > Promote release). GitHub deletes its build files after 14 days
+[ ] Countries chosen
+[ ] Checked crashes and reviews every day for one week
+[ ] For later updates: start at 20%, then 100%

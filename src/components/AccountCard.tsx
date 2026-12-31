@@ -1,7 +1,6 @@
 // Profile: the person's account, whether everything is saved, signing out and deleting the account.
 import React, { useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
-import { PRIVACY_URL } from '../cloud/config';
+import { Text, TextInput, View } from 'react-native';
 import { sayError } from '../cloud/engine';
 import { notify } from '../notify';
 import { storage } from '../storage';
@@ -27,6 +26,8 @@ export default function AccountCard({ signIn }: { signIn(): void }) {
       else notify('Could not sign out', sayError(e));
     }
   };
+  const [sent, setSent] = useState(false);
+  const again = async () => { try { await storage.auth!.confirm(); setSent(true); } catch (e) { notify('Could not send the email', sayError(e)); } };
   const remove = async () => { setBusy(true); setBad(''); try { await storage.auth!.remove(pw); gone(); notify('Account deleted', 'Your login and all your records are gone.'); } catch (e) { setBusy(false); setBad(sayError(e)); } };
   const dot = a.state === 'saved' ? C.good : a.state === 'sending' ? C.accent : C.amber;
   return (
@@ -34,6 +35,7 @@ export default function AccountCard({ signIn }: { signIn(): void }) {
       <H2>Account</H2>
       <Text selectable style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>{a.email}</Text>
       <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, marginTop: 5, backgroundColor: dot }} /><Sub style={{ flex: 1 }}>{SAY[a.state]}</Sub></View>
+      {!a.confirmed && a.state !== 'login' ? <View style={{ marginTop: 12, borderRadius: 12, padding: 12, backgroundColor: C.card2 }}><Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>Confirm your email</Text><Sub>We sent a link to this address. Open it, so you can get back in if you forget your password. Everything works meanwhile.</Sub><View style={{ marginTop: 8, alignItems: 'flex-start' }}><Btn title={sent ? 'Sent. Check your inbox' : 'Send the link again'} kind="ghost" small disabled={sent} onPress={again} /></View></View> : null}
       <Row style={{ marginTop: 12, flexWrap: 'wrap' }}>
         {a.state === 'login' ? <Btn title="Sign in again" small onPress={signIn} /> : null}
         {a.state === 'offline' || a.state === 'problem' ? <Btn title="Try now" small onPress={() => { storage.auth!.syncNow(); }} /> : null}
@@ -43,13 +45,12 @@ export default function AccountCard({ signIn }: { signIn(): void }) {
       {ask ? (
         <View style={{ marginTop: 14, borderRadius: 14, padding: 14, backgroundColor: C.badBg }}>
           <Text style={{ color: C.text, fontSize: 16, fontWeight: '800' }}>Delete your account?</Text>
-          <Text style={{ color: C.text, fontSize: 14.5, lineHeight: 21, marginTop: 4 }}>This removes your login, profile, schedule and all workouts from the database and this phone. It cannot be undone. Export a copy first if you want to keep it.</Text>
+          <Text style={{ color: C.text, fontSize: 14.5, lineHeight: 21, marginTop: 4 }}>This removes your login, profile, schedule and all workouts from the database and this phone. It cannot be undone. Save a copy first if you want to keep it.</Text>
           <TextInput accessibilityLabel="Your password, to confirm" placeholder="Your password" placeholderTextColor={C.faint} value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="current-password" style={{ backgroundColor: C.card, color: C.text, borderRadius: 12, minHeight: 50, paddingHorizontal: 12, fontSize: 16, borderWidth: 1, borderColor: C.line, marginTop: 12 }} />
           {bad ? <Text accessibilityRole="alert" style={{ color: C.text, fontWeight: '700', marginTop: 8 }}>{bad}</Text> : null}
           <Row style={{ marginTop: 12 }}><Btn title="Keep it" kind="ghost" small disabled={busy} onPress={() => { setAsk(false); setPw(''); setBad(''); }} /><Btn title={busy ? 'Deleting…' : 'Delete for good'} kind="danger" small disabled={busy || !pw} onPress={remove} /></Row>
         </View>
       ) : null}
-      {PRIVACY_URL ? <Text accessibilityRole="link" onPress={() => { Linking.openURL(PRIVACY_URL).catch(() => {}); }} style={{ color: C.accent, fontSize: 14.5, fontWeight: '700', marginTop: 14 }}>Privacy policy</Text> : null}
     </Card>
   );
 }

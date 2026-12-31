@@ -15,7 +15,7 @@ export default function SetClock({ seconds, sides, auto, wait, onDone }: { secon
     if (at !== side.current) { side.current = at; Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); }
     if (gone >= total && !over.current) { over.current = true; onDone(); }
   });
-  if (start === null) return <Btn title={wait ? 'Start now' : `Start ${seconds} s${sides === 2 ? ' each side' : ''}`} kind="hero" onPress={() => { setNow(Date.now()); setStart(Date.now()); }} />;
+  if (start === null) return <Btn title={wait ? 'Start now' : `Start ${seconds} s${sides === 2 ? ' each side' : ''}`} tall kind="hero" onPress={() => { setNow(Date.now()); setStart(Date.now()); }} />;
   return (
     <View style={{ gap: 10 }}>
       <View accessibilityRole="timer" style={{ alignItems: 'center' }}>
@@ -23,7 +23,7 @@ export default function SetClock({ seconds, sides, auto, wait, onDone }: { secon
         {sides === 2 ? <Text style={{ color: C.sub, fontSize: 15, fontWeight: '700' }}>{at === 1 ? 'First side' : 'Now the other side'}</Text> : null}
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: C.card2, overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.min(100, (100 * gone) / total)}%`, backgroundColor: C.fill }} /></View>
-      <Btn title="Done now" kind="ghost" onPress={() => { over.current = true; onDone(); }} />
+      <Btn title="Done now" tall kind="ghost" onPress={() => { over.current = true; onDone(); }} />
     </View>
   );
 }

@@ -2,7 +2,7 @@
 import type { Doc } from '../logic/sync';
 
 export interface Conf { key: string; project: string; hosts: { auth: string; token: string; db: string } }
-export interface User { uid: string; email: string; refresh: string }
+export interface User { uid: string; email: string; refresh: string; /** the email address was confirmed */ ok?: boolean }
 export interface Row { id: string; body: Doc | null; t: string }
 export class CloudError extends Error { constructor(public code: string) { super(code); } }
 
@@ -39,6 +39,8 @@ export function makeApi({ key, project, hosts }: Conf) {
     signUp: async (email: string, password: string) => session(await auth('signUp', { email, password, returnSecureToken: true })),
     signIn: async (email: string, password: string) => session(await auth('signInWithPassword', { email, password, returnSecureToken: true })),
     reset: (email: string) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }),
+    confirm: (idToken: string) => auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken }),
+    confirmed: async (idToken: string) => !!(await auth('lookup', { idToken })).users?.[0]?.emailVerified,
     remove: (idToken: string) => auth('delete', { idToken }),
     async renew(refresh: string) {
       const j = await call(`${hosts.token}/v1/token?key=${key}`, `grant_type=refresh_token&refresh_token=${encodeURIComponent(refresh)}`);

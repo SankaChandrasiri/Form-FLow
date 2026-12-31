@@ -18,7 +18,7 @@ export default function TodayScreen({ openExercise, makePlan, programs, goSchedu
   const today = isoDate();
   const week = weekDone(store.plan, store.logs, today);
   const running = store.session?.day === day;
-  const doneToday = new Set(store.logs.filter(l => l.date === today).map(l => l.exerciseId));
+  const doneToday = new Set(store.logs.filter(l => l.date === today).flatMap(l => (l.planned ? [l.exerciseId, l.planned] : [l.exerciseId])));
   const isToday = day === todayIdx();
   const allDone = isToday && items.length > 0 && items.every(it => doneToday.has(it.exerciseId));
   const list = items.map((it, i) => { const ex = byId(it.exerciseId)!; return { ex, sets: it.sets, item: it, rest: restAfter(items, i, ex, store.profile.prefs) }; });

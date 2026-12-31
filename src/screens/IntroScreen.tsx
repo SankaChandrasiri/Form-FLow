@@ -115,7 +115,7 @@ export default function IntroScreen({ onDone, again }: { onDone(): void; /** ope
     ['See what you trained', 'Progress colours the muscles you worked. Pale means a little, red means a lot.', <HeatScene h={h} />],
     account.on ? ['Safe in your own account', 'Your plan and workouts are saved in the database under your login. Other users cannot see them.', <Safe cloud />]
       : where === 'account' ? ['Saved privately for you', 'Your plan and workouts are kept in your own space on claude.ai, and follow you to any device.', <Safe cloud />]
-      : ['Your data stays with you', where === 'browser' ? 'Everything you enter stays in this browser. Export a copy at any time in Profile.' : 'Everything you enter stays on this phone. Export a copy at any time in Profile.', <Safe cloud={false} />],
+      : ['Your data stays with you', where === 'browser' ? 'Everything you enter stays in this browser. Save a copy at any time in Profile.' : 'Everything you enter stays on this phone. Save a copy at any time in Profile.', <Safe cloud={false} />],
   ];
   const last = i === slides.length - 1, go = (d: number) => { const n = at.current + d; if (n < 0 || n >= slides.length) return; dir.current = d; setI(n); };
   const pan = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > 2 * Math.abs(g.dy), onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 40) go(g.dx < 0 ? 1 : -1); } }), []);

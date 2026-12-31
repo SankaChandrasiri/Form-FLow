@@ -6,7 +6,7 @@ Each person can create an account with an email address and password. Their prof
 
 1. Open **console.firebase.google.com** with the Google account you use for your apps → **Create a Firebase project** → name it `FormFlow`. Turn Google Analytics **off** (the privacy policy says the app has none).
 2. **Authentication** → **Get started** → **Sign-in method** → **Email/Password** → switch on the first option → **Save**.
-3. Still in Authentication → **Settings**: set the password policy to at least 8 characters, and check that **Email enumeration protection** is on.
+3. Still in Authentication → **Settings**: set the password policy to at least 10 characters (the app asks for 10 and refuses common passwords), and check that **Email enumeration protection** is on.
 4. **Firestore Database** → **Create database** → Standard edition → location **asia-south1 (Mumbai)**, or another close to your users. The location cannot be changed later. Choose **production mode**.
 5. Firestore → **Rules** → delete what is there, paste everything in `firebase/firestore.rules` → **Publish**. This step keeps people out of each other's data. Do not skip it, and never use "test mode".
 6. Gear icon → **Project settings** → **Your apps** → the web icon `</>` → nickname `FormFlow` → **Register app**. From the code it shows, copy `apiKey` and `projectId`. (The web type is right for the phone app too: it uses Firebase's web addresses.)
@@ -20,6 +20,10 @@ Each person can create an account with an email address and password. Their prof
 
 8. **Actions → Build Android app → Run workflow**. The summary should say **Login and database: on**.
 9. Install the APK. Create an account, log a set, sign out, sign in again, and check that the set is there. Then make a second account and check that it starts empty.
+
+**Simpler way:** instead of GitHub secrets, put the values in `firebase/project.json` (`apiKey`, `projectId`, `privacyUrl`). A secret with the same name wins over the file. GitHub may show a key alert for this file in a public repository; for a Firebase web key that is expected.
+
+A new account gets an email with a link to confirm the address. People can train before they open it; Profile shows a reminder and can send it again.
 
 The `apiKey` is not a password. It ends up inside every copy of the app and only says which project to talk to. The rules in step 5 protect the data.
 

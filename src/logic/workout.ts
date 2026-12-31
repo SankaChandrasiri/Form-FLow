@@ -10,6 +10,8 @@ export interface Session {
   started: number;
   index: number;
   sets: Record<string, SetLog[]>;
+  /** exercises replaced for this workout only: plan item id → the changed item */
+  swaps?: Record<string, PlanItem>;
   restEnd?: number;
   restTotal?: number;
   /** the warm-up was done or skipped */

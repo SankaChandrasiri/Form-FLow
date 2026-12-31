@@ -29,6 +29,7 @@ interface Ctx extends State {
   applyPlan(p: Profile, items: PlanItem[], replace: boolean): void;
   addLogs(logs: ExerciseLog[]): void;
   removeLog(id: string): void;
+  updateLog(log: ExerciseLog): void;
   history(exerciseId: string): ExerciseLog[];
   finishOnboarding(p: Profile): void;
   resetAll(): void;
@@ -76,6 +77,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     applyPlan: (profile, items, replace) => setS(x => ({ ...x, profile, plan: replace ? items : [...x.plan, ...items] })),
     addLogs: logs => setS(x => ({ ...x, logs: [...logs, ...x.logs] })),
     removeLog: id => setS(x => ({ ...x, logs: x.logs.filter(l => l.id !== id) })),
+    updateLog: log => setS(x => ({ ...x, logs: x.logs.map(l => (l.id === log.id ? log : l)) })),
     history: exerciseId => s.logs.filter(l => l.exerciseId === exerciseId).sort((a, b) => (a.date < b.date ? 1 : -1)),
     finishOnboarding: profile => setS(x => ({ ...x, profile, onboarded: true })),
     resetAll: () => { setS(x => ({ ...DEFAULT, owner: x.owner })); setSession(null); },

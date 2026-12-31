@@ -7,6 +7,8 @@ export interface AccountState {
   on: boolean;
   /** set while someone is signed in */
   email?: string;
+  /** the email address was confirmed with the link */
+  confirmed?: boolean;
   /** login: the password is needed again · problem: the database refused */
   state: 'saved' | 'sending' | 'offline' | 'problem' | 'login';
 }
@@ -22,6 +24,8 @@ export interface Auth {
   signUp(email: string, password: string): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   reset(email: string): Promise<void>;
+  /** sends the link that confirms the email address again */
+  confirm(): Promise<void>;
   signOut(force?: boolean): Promise<void>;
   remove(password: string): Promise<void>;
   syncNow(): Promise<void>;

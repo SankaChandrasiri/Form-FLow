@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { PRIVACY_URL } from '../cloud/config';
 import { sayError } from '../cloud/engine';
+import { MIN, weak } from '../cloud/password';
 import { Logo } from '../components/Logo';
 import { Btn, H1, Sub } from '../components/ui';
 import { Pop, Tap } from '../motion';
@@ -12,19 +13,19 @@ import { C } from '../theme';
 
 const Link = ({ title, onPress }: { title: string; onPress(): void }) => <Tap onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: C.accent, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{title}</Text></Tap>;
 
-export default function SignInScreen({ email: known, onGuest, onBack, onDone }: { /** sign in again to this account */ email?: string; onGuest?(): void; onBack?(): void; onDone?(): void }) {
-  const [mode, setMode] = useState<'new' | 'in'>(known || onBack ? 'in' : 'new');
+export default function SignInScreen({ email: known, onGuest, onBack, onDone, start }: { /** which form to show first */ start?: 'new' | 'in'; /** sign in again to this account */ email?: string; onGuest?(): void; onBack?(): void; onDone?(): void }) {
+  const [mode, setMode] = useState<'new' | 'in'>(known ? 'in' : start ?? 'new');
   const [email, setEmail] = useState(known ?? ''), [pw, setPw] = useState(''), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState<{ bad: boolean; text: string } | null>(null);
   const second = useRef<React.ComponentRef<typeof TextInput>>(null), isNew = mode === 'new';
   const run = async (f: () => Promise<void>, done?: () => void) => { setBusy(true); setMsg(null); try { await f(); setBusy(false); done?.(); } catch (e) { setBusy(false); setMsg({ bad: true, text: sayError(e) }); } };
   const mail = () => { if (/^\S+@\S+\.\S+$/.test(email.trim())) return true; setMsg({ bad: true, text: 'Enter your email address, like name@example.com.' }); return false; };
   const go = () => {
     if (busy || !mail()) return;
-    if (pw.length < (isNew ? 8 : 1)) { setMsg({ bad: true, text: isNew ? 'Use at least 8 characters for the password.' : 'Enter your password.' }); return; }
+    const no = isNew ? weak(pw, email) : pw ? null : 'Enter your password.'; if (no) { setMsg({ bad: true, text: no }); return; }
     run(() => (isNew ? storage.auth!.signUp(email, pw) : storage.auth!.signIn(email, pw)), onDone);
   };
   const forgot = () => { if (!busy && mail()) run(() => storage.auth!.reset(email), () => setMsg({ bad: false, text: `If ${email.trim()} has an account, a link to choose a new password is on its way. Check the spam folder too.` })); };
-  const box = { backgroundColor: C.card, color: C.text, borderRadius: 14, minHeight: 54, paddingHorizontal: 14, fontSize: 17, borderWidth: 1, borderColor: C.line } as const;
+  const box = { backgroundColor: C.card, color: C.text, borderRadius: 14, minHeight: 54, paddingHorizontal: 14, fontSize: 17, borderWidth: 1, borderColor: C.edge } as const;
   const label = { color: C.text, fontSize: 14, fontWeight: '700', marginBottom: 6, marginTop: 14 } as const;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -40,7 +41,7 @@ export default function SignInScreen({ email: known, onGuest, onBack, onDone }: 
           <TextInput ref={second} accessibilityLabel="Password" value={pw} editable={!busy} onChangeText={setPw} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} autoComplete={isNew ? 'new-password' : 'current-password'} textContentType={isNew ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={go} style={[box, { paddingRight: 76 }]} />
           <Tap accessibilityLabel={show ? 'Hide password' : 'Show password'} onPress={() => setShow(!show)} style={{ position: 'absolute', right: 6, minWidth: 60, height: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.accent, fontSize: 15, fontWeight: '700' }}>{show ? 'Hide' : 'Show'}</Text></Tap>
         </View>
-        {isNew ? <Sub style={{ marginTop: 6 }}>At least 8 characters. Accounts are for people aged 16 or over.</Sub> : null}
+        {isNew ? <Sub style={{ marginTop: 6 }}>At least {MIN} characters. Three words work well. Accounts are for people aged 16 or over.</Sub> : null}
         {msg ? <View accessibilityRole="alert" style={{ marginTop: 14, borderRadius: 12, padding: 12, backgroundColor: msg.bad ? C.badBg : C.goodBg }}><Text style={{ color: C.text, fontSize: 15, lineHeight: 21 }}>{msg.text}</Text></View> : null}
         <View style={{ marginTop: 18 }}><Btn title={busy ? 'One moment…' : isNew ? 'Create account' : 'Sign in'} onPress={go} disabled={busy} /></View>
         {!isNew ? <Link title="Forgot your password?" onPress={forgot} /> : null}

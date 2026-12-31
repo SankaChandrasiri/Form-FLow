@@ -75,6 +75,8 @@ export interface ExerciseLog {
   sets: SetLog[];
   /** a ladder or a timed set: not used to set the next goal */
   special?: 'ladder' | 'timed';
+  /** the planned exercise, when it was swapped for this workout */
+  planned?: string;
   target?: { reps?: number; holdSec?: number; weightKg?: number };
 }
 

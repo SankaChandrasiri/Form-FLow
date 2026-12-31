@@ -52,21 +52,21 @@ playBtn.onclick = () => { player.playing = !player.playing; syncButtons(); };
 nextBtn.onclick = () => { player.playing = true; syncButtons(); };
 $('#spd').onclick = () => { player.speed = player.speed === 1 ? 0.5 : player.speed === 0.5 ? 0.25 : 1; syncButtons(); };
 const VIEWS = ['default', 'front', 'side', 'back'] as const;
-const VNAME = { default: '3D', front: 'Front', side: 'Side', back: 'Back' };
+const VNAME = { default: '3D view', front: 'Front', side: 'Side', back: 'Back' };
 const NEXT2 = { side: 'front', front: 'back', back: 'side' } as const;
 let vi = 0;
 $('#vw').onclick = () => {
   if (player.mode === '2d') { player.view2d = NEXT2[player.view2d]; player.computeFit(); syncMode(); return; }
-  vi = (vi + 1) % VIEWS.length; player.view(VIEWS[vi]); $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
+  vi = (vi + 1) % VIEWS.length; player.view(VIEWS[vi]); $('#vw').textContent = VNAME[VIEWS[vi]];
 };
 function syncMode() {
   const two = player.mode === '2d';
-  $('#md').textContent = two ? '2D' : '3D';
+  $('#md').textContent = 'Flat';
   $('#md').classList.toggle('on', two);
   $('#sty').style.display = two ? '' : 'none';
   $('#sty').textContent = player.style2d === 'full' ? 'All red' : 'Targets';
-  if (two) $('#vw').textContent = 'View: ' + VNAME[player.view2d];
-  else $('#vw').textContent = 'View: ' + VNAME[VIEWS[vi]];
+  if (two) $('#vw').textContent = VNAME[player.view2d];
+  else $('#vw').textContent = VNAME[VIEWS[vi]];
 }
 $('#md').onclick = () => { player.mode = player.mode === '2d' ? '3d' : '2d'; if (player.mode === '2d') player.computeFit(); syncMode(); };
 $('#sty').onclick = () => { player.style2d = player.style2d === 'full' ? 'targets' : 'full'; syncMode(); };
@@ -75,8 +75,9 @@ $('#learn').onclick = () => {
   if (player.stepMode) player.speed = 0.5; else player.speed = 1;
   player.playing = true; syncButtons();
 };
+$('#mr').onclick = () => { const m = $('#more'), open = m.hasAttribute('hidden'); m.toggleAttribute('hidden', !open); $('#mr').classList.toggle('on', open); $('#mr').setAttribute('aria-expanded', String(open)); };
 $('#mus').onclick = () => { player.showMuscles = !player.showMuscles; player.paintMuscles(); legend(player.exerciseId); syncButtons(); };
-$('#sex').onclick = () => { player.setSex(player.sex === 'male' ? 'female' : 'male'); $('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female'; legend(player.exerciseId); };
+$('#sex').onclick = () => { player.setSex(player.sex === 'male' ? 'female' : 'male'); $('#sex').textContent = player.sex === 'male' ? 'Male' : 'Female'; legend(player.exerciseId); };
 $('#pStart').onclick = () => { player.showPose('start'); syncButtons(); };
 $('#pEnd').onclick = () => { player.showPose('finish'); syncButtons(); };
 
@@ -86,7 +87,7 @@ function onMsg(e: MessageEvent) {
   try {
     const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
     if (m?.type === 'load' && m.id) load(m.id);
-    if (m?.type === 'sex' && (m.sex === 'male' || m.sex === 'female')) { player.setSex(m.sex); $('#sex').textContent = m.sex === 'male' ? '♂ Male' : '♀ Female'; }
+    if (m?.type === 'sex' && (m.sex === 'male' || m.sex === 'female')) { player.setSex(m.sex); $('#sex').textContent = m.sex === 'male' ? 'Male' : 'Female'; }
   } catch { /* ignore */ }
 }
 window.addEventListener('message', onMsg);
@@ -103,7 +104,7 @@ if (skin.length === 4) {
 }
 if (opts.includes('female') || (window as any).__SEX__ === 'female') { player.setSex('female'); }
 if ((window as any).__MODE__ === '2d') player.mode = '2d';
-$('#sex').textContent = player.sex === 'male' ? '♂ Male' : '♀ Female';
+$('#sex').textContent = player.sex === 'male' ? 'Male' : 'Female';
 const initial = window.__EXERCISE__ || hashId || 'barbell_squat';
 load(initial);
 window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'ready' }));

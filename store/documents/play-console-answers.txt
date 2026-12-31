@@ -1,5 +1,10 @@
 PLAY CONSOLE ANSWERS (they match how the app works today; check each one, because you sign them)
 
+BEFORE YOU PAY FOR THE ACCOUNT
+Account type: Personal is probably right for a fitness app that is not medical. Google asks for an organisation account for "health" apps and names medical apps, not fitness apps. Ask Play support first:
+  "My app is a workout planner and exercise log. It is not a medical device. May I publish it from a personal developer account?"
+A new personal account needs 12 testers for 14 days in a row before the public release.
+
 CREATE APP
 App name: FormFlow: 3D Workout Planner
 Package name, if asked: lk.formflow.app (permanent after the first upload)
@@ -8,18 +13,18 @@ App or game: App
 Free or paid: Free
 
 APP CONTENT
-Privacy policy: your link from step 3 of the guide
+Privacy policy: [YOUR PAGES LINK]/index.html (a public web page, not a PDF)
 Ads: No
 App access: "All or some functionality is restricted". Add one instruction:
-  Name: Account (optional). Username and password: a test account you make in the app for Google's reviewers (never your own)
+  Name: Account (optional). Username and password: a test account you make in the app for Google's reviewers (never your own). Log one workout in it, and do not delete it
   Note: "Sign-in is optional. Press 'Use without an account' to reach every feature. The account only saves data online."
 Target age: 16-17, 18 and over (accounts are for people aged 16 or over)
 Appeals to children: No
 News app: No
 Government app: No
 Financial features: My app doesn't provide any financial features
-Health apps: Activity and fitness. Not a medical device. No health research. It does not use Health Connect
-Advertising ID: No
+Health apps: tick only "Activity and Fitness". Do not tick "Physical Therapy and Rehabilitation" (it is in the medical group). Not a medical device. No health research. It does not use Health Connect
+Advertising ID: No (the app has no ads or analytics). If Play Console says the permission is in your build, stop and check before you answer
 Data safety (use these answers for a build with login and database on)
   Does your app collect or share any of the required user data types?  Yes
   Is all of the user data collected by your app encrypted in transit?  Yes
@@ -44,6 +49,9 @@ Users can interact or share content: No
 Shares location: No
 Digital purchases: No
 
+COUNTRIES
+Choose Sri Lanka and the countries you want, for the closed test and again for production.
+
 STORE SETTINGS
 Type: App. Category: Health & Fitness
 
@@ -51,8 +59,8 @@ APPLYING FOR PRODUCTION (write only what really happened in your test)
 How easy was it to find testers? They were [friends / colleagues / gym members]. It was [easy / hard] because [...].
 How did testers use the app? They tried [planning a week, 3D demos, warm-up, logging sets, heat map]. [They / They did not] use it like real users because [...].
 Feedback and how you collected it: A Google Form and [WhatsApp]. The main points were 1) [...] 2) [...] 3) [...].
-Who is the app for? People aged 13 and over who train at a gym, at home or outdoors and want to see correct technique.
-What value does it give? It shows 241 exercises on a 3D muscle body and combines planning, guided warm-ups, logging and a muscle heat map, with an optional account that keeps your data safe.
+Who is the app for? People aged 16 and over who train at a gym, at home or outdoors and want to see correct technique.
+What value does it give? It shows 241 exercises on a 3D muscle body and combines planning, 24 ready-made programs, guided warm-ups, logging and a muscle heat map, with an optional account that keeps your data safe.
 Expected installs in the first year: [your honest estimate]
 What did you change after the test? [version and change, from your feedback log]
 How do you know it is ready? [for example: no crashes in the last week, and every tester finished a workout]

@@ -20,17 +20,17 @@ body.clean #bar,body.clean #top{display:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f5;font-family:-apple-system,system-ui,Roboto,sans-serif;color:#16213a}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #top{position:fixed;top:0;left:0;right:0;padding:10px 12px;pointer-events:none}
-#phase{font-size:11px;color:#5b5d66;font-weight:700}
-#cue{display:inline-block;font-size:15px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1a1b1e;border-radius:12px;padding:6px 12px;max-width:100%}
+#phase{font-size:13px;color:#5b5d66;font-weight:700}
+#cue{display:inline-block;font-size:16px;font-weight:750;margin-top:4px;line-height:1.25;color:#fff;background:#1a1b1e;border-radius:12px;padding:6px 12px;max-width:100%}
 #cue.work{background:#c93a12}
 #legend{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px}
 .chip{font-size:11px;padding:2px 8px;border-radius:10px;background:#fff;border:1px solid #d5dbe4;color:#2a3650;display:flex;align-items:center;gap:4px}
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .chip.p i{background:#e8432e}.chip.s i{background:#f39a3a}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:6px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;background:none}
-button{font:inherit;font-size:12px;font-weight:650;color:#23314d;background:#fff;border:1px solid #d3dae4;border-radius:14px;padding:5px 9px;min-width:30px;box-shadow:0 1px 2px #0000000d}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;background:none}.row{display:flex;gap:6px;justify-content:center;margin-top:6px}.row[hidden]{display:none}
+button{font:inherit;font-size:15px;font-weight:650;color:#23314d;background:#fff;border:1px solid #d3dae4;border-radius:14px;padding:0 6px;height:46px;flex:1 1 0;max-width:110px;white-space:nowrap;box-shadow:0 1px 2px #0000000d}
 button.on{background:#1a1b1e;border-color:#1a1b1e;color:#fff}
-#play{min-width:44px}#next{background:#e8432e;border-color:#e8432e;color:#fff}
+#more button{font-size:14px;padding:0 2px}#next{background:#e8432e;border-color:#e8432e;color:#fff}
 .dark{background:var(--bg,#151515)}.dark #phase{color:#b1afab}.dark #cue{background:var(--on,#f3f2f0);color:var(--ont,#151515)}.dark #cue.work{background:#ff6b3a;color:#1c0a03}
 .dark button{background:#ffffff1c;border-color:#ffffff2e;color:#f3f4f6}.dark button.on{background:var(--on,#f3f2f0);border-color:var(--on,#f3f2f0);color:var(--ont,#151515)}
 .blue{background:var(--bg,#fff)}.blue #cue,.blue button.on{background:var(--on,#1f4fbf);border-color:var(--on,#1f4fbf)}.blue #cue.work{background:#c93a12}
@@ -39,11 +39,9 @@ button.on{background:#1a1b1e;border-color:#1a1b1e;color:#fff}
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FormFlow 3D</title><style>${css}</style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="phase"></div><div id="cue"></div><div id="legend"></div></div>
-<div id="bar">
-<button id="play">❚❚</button><button id="next" style="display:none">Next ▸</button>
-<button id="spd">1×</button><button id="learn" title="Pause at each phase">Learn</button>
-<button id="pStart">Start</button><button id="pEnd">End</button>
-<button id="md">2D</button><button id="vw">View: 3D</button><button id="sty">All red</button><button id="sex">♂ Male</button><button id="mus">Muscles</button>
+<div id="bar"><div class="row" id="more" hidden>
+<button id="pStart">Start</button><button id="pEnd">End</button><button id="md">Flat</button><button id="sty">All red</button><button id="sex">Male</button><button id="mus">Muscles</button></div>
+<div class="row"><button id="play" aria-label="Play or pause">❚❚</button><button id="next" style="display:none">Next</button><button id="spd" aria-label="Speed">1×</button><button id="learn" title="Pause at each phase">Steps</button><button id="vw">3D view</button><button id="mr" aria-label="More options" aria-expanded="false">More</button></div>
 </div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 

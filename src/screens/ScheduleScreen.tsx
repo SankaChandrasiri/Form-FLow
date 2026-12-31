@@ -3,6 +3,8 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { byId, MUSCLE_NAMES } from '../data/exercises';
 import type { PlanItem } from '../logic/types';
+import SwapSheet from '../components/SwapSheet';
+import { swapItem } from '../logic/swap';
 import { amount as say, timed } from '../logic/workout';
 import { useStore } from '../store';
 import { C, DAYS } from '../theme';
@@ -20,21 +22,29 @@ export default function ScheduleScreen({ openExercise, makePlan, programs, day, 
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const store = useStore();
   const [editing, setEditing] = useState<{ item?: PlanItem; n: number } | null>(null);
+  const [swap, setSwap] = useState<PlanItem | null>(null);
   const items = store.plan.filter(p => p.day === day);
+
+  const maker = store.plan.length ? (
+    <Card style={{ marginTop: 16 }}>
+      <H2>Change the whole plan</H2>
+      <View style={{ gap: 8, marginTop: 4 }}><Btn title="Ready-made programs" kind="ghost" onPress={programs} /><Btn title="Make a new plan" kind="ghost" onPress={makePlan} /></View>
+    </Card>
+  ) : (
+    <Card style={{ borderColor: C.accent }}>
+      <H2>Plan my week</H2>
+      <Sub style={{ marginBottom: 12 }}>Tell the app where you train, what equipment you have and what you want. It builds the week for you.</Sub>
+      <View style={{ gap: 8 }}><Btn title="Build my plan" onPress={makePlan} /><Btn title="Choose a ready-made program" kind="ghost" onPress={programs} /></View>
+    </Card>
+  );
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-        <Top title="Schedule" sub="Enter your own weight, sets and reps, or tap Suggest when adding.">
+        <Top title="Schedule" sub={`${DAYS[day]}: ${items.length ? `${items.length} exercise${items.length > 1 ? 's' : ''}` : 'rest day'}`}>
           <DayRow labels={DAYS} counts={DAYS.map((_, i) => store.plan.filter(p => p.day === i).length)} day={day} onPick={setDay} />
         </Top>
-        <Card style={{ borderColor: C.accent }}>
-          <H2>Plan my week</H2>
-          <Sub style={{ marginBottom: 12 }}>Tell the app where you train, what equipment you have and what you want. It builds the week for you.</Sub>
-          <Btn title={store.profile.prefs ? 'Make a new plan' : 'Build my plan'} kind={store.plan.length ? 'ghost' : 'primary'} onPress={makePlan} />
-          <View style={{ height: 8 }} />
-          <Btn title="Choose a ready-made program" kind="ghost" onPress={programs} />
-        </Card>
+        {store.plan.length ? null : maker}
         {items.length === 0 && <Card><Sub>No exercises on {DAYS[day]} yet.</Sub></Card>}
         {items.map(it => {
           const ex = byId(it.exerciseId)!;
@@ -50,12 +60,13 @@ export default function ScheduleScreen({ openExercise, makePlan, programs, day, 
                     <Sub>{ex.primary.map(m => MUSCLE_NAMES[m]).join(', ')}</Sub>
                   </View>
                 </Pressable>
-                <Btn title="Edit" kind="ghost" small onPress={() => setEditing({ item: it, n: Date.now() })} />
-              </Row>
+                </Row>
+              <Row style={{ marginTop: 10 }}><Btn title="Edit" kind="ghost" small onPress={() => setEditing({ item: it, n: Date.now() })} /><Btn title="Swap" kind="ghost" small onPress={() => setSwap(it)} /></Row>
             </Card>
           );
         })}
         <Btn title={`+ Add exercise to ${DAYS[day]}`} onPress={() => setEditing({ n: Date.now() })} />
+        {store.plan.length ? maker : null}
         {store.plan.length > 0 && (
           <Card style={{ marginTop: 16 }}>
             <H2>Whole week</H2>
@@ -83,6 +94,7 @@ export default function ScheduleScreen({ openExercise, makePlan, programs, day, 
           </Card>
         )}
       </ScrollView>
+      {swap ? <SwapSheet item={swap} inDay={items.map(o => o.exerciseId)} onClose={() => setSwap(null)} onPick={id => { store.upsertPlan(swapItem(swap, byId(id)!, store.profile, store.logs)); setSwap(null); }} /> : null}
       {editing && <PlanEditor key={editing.n} visible onClose={() => setEditing(null)} initial={editing.item} presetDay={day} />}
     </View>
   );

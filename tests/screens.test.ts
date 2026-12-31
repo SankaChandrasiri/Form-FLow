@@ -1,0 +1,14 @@
+import { weak } from '../src/cloud/password';
+import { byId, EXERCISES } from '../src/data/exercises';
+import { swapItem, swapOptions } from '../src/logic/swap';
+import type { PlanItem, Profile } from '../src/logic/types';
+let bad = 0; const ok = (c: boolean, m: string) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+const P: Profile = { name: '', bodyweightKg: 70, level: 'intermediate', age: 30 };
+const none = EXERCISES.filter(e => e.category !== 'warmup' && swapOptions(e.id, P, [], []).length < 2).map(e => e.id); ok(!none.length, `every exercise has at least two swaps ${none}`);
+ok(EXERCISES.every(e => !swapOptions(e.id, P, [], ['push_up']).some(o => o.id === e.id || o.id === 'push_up')), 'never the same one or one already in the day');
+ok(swapOptions('bench_press', P, [], []).every(e => e.primary.includes('chest') || e.primary.includes('triceps')), 'bench press swaps train chest or triceps');
+const it: PlanItem = { id: 'a', exerciseId: 'bench_press', day: 0, sets: 4, reps: 8, weightKg: 60, circuit: 'c' }; const s = swapItem(it, byId('push_up')!, P, []); ok(s.id === 'a' && s.sets === 4 && s.reps === 8 && !s.weightKg && s.circuit === 'c', 'a swap keeps sets, reps and circuit, not the weight');
+ok(!!swapItem(it, byId('dumbbell_bench_press')!, P, []).weightKg && swapItem(it, byId('plank')!, P, []).holdSec! > 0, 'and gets its own weight or seconds'); ok(swapItem({ ...it, reps: undefined, weightKg: undefined, holdSec: 30 }, byId('bodyweight_squat')!, P, []).holdSec === 30, 'timed stays timed');
+for (const p of ['short', '1234567890', 'aaaaaaaaaaaa', 'Password123', 'P@ssword2026', 'qwertyuiop', 'formflow2026', 'srilanka123']) ok(!!weak(p), 'refused: ' + p); ok(!!weak('sanka.chan99', 'sanka.chan@example.com'), 'refused: the email name');
+for (const p of ['correct horse battery', 'blue kettle rain', 'mvX7tq2Lbz', 'summer mango bicycle']) ok(!weak(p), 'accepted: ' + p);
+console.log(bad ? 'SOME FAILED' : 'all passed'); if (bad) process.exit(1);

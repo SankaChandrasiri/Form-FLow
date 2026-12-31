@@ -39,7 +39,7 @@ export default function ExerciseScreen({ id, onBack, backLabel = 'Back' }: { id:
           <Text style={{ color: C.headSub, fontSize: 13, marginTop: 2 }}>{plan ? 'From your schedule' : 'Suggested for you'} · {CATEGORY_LABEL[ex.category]} · {ex.equipment}</Text>
         </View>
         <View style={{ marginHorizontal: -16 }}><Player3D exerciseId={id} /></View>
-        <Sub style={{ marginTop: 6, marginBottom: 12, fontSize: 12 }}>Drag to turn the figure, pinch to zoom · View changes the side · Start / End show the two key positions · Learn pauses at each phase · ♂/♀ changes the model</Sub>
+        <Sub style={{ marginTop: 6, marginBottom: 12, fontSize: 14 }}>Drag to turn, pinch to zoom. Steps stops at each phase.</Sub>
 
         <Card>
           <H2>Muscles worked</H2>
@@ -54,7 +54,7 @@ export default function ExerciseScreen({ id, onBack, backLabel = 'Back' }: { id:
           {ex.mistakes.map(c => <Bullet key={c} t={c} ok={false} />)}
           {ex.safety ? <Text style={{ color: C.amber, marginTop: 6, fontSize: 13.5 }}>⚠ {ex.safety}</Text> : null}
           {(ex.easier || ex.harder) ? <Sub style={{ marginTop: 8 }}>{ex.easier ? `Easier: ${ex.easier}. ` : ''}{ex.harder ? `Harder: ${ex.harder}.` : ''}</Sub> : null}
-          {!ex.verified ? <Sub style={{ marginTop: 8, fontSize: 11.5 }}>Cues follow standard coaching practice; have a qualified coach check your form if unsure.</Sub> : null}
+          {!ex.verified ? <Sub style={{ marginTop: 8 }}>Cues follow standard coaching practice; have a qualified coach check your form if unsure.</Sub> : null}
         </Card>
         <Card>
           <H2>Suggested next session</H2>

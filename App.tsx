@@ -3,7 +3,7 @@ import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from './src/store';
-import { Enter, Pop, useReduceMotion } from './src/motion';
+import { Enter, Pop, useReduceMotion, Tap } from './src/motion';
 import { applyTheme, C, isoDate, themeName, todayIdx } from './src/theme';
 import { Btn, H1, Sub } from './src/components/ui';
 import { Logo } from './src/components/Logo';
@@ -91,7 +91,7 @@ function Main() {
   }
   if (!store.seen.intro) return <IntroScreen onDone={() => store.setSeen({ intro: true })} />;
   if (over === 'intro') return <IntroScreen again onDone={() => setOver(null)} />;
-  if (over === 'signin') return <SignInScreen email={store.account.email} onBack={() => setOver(null)} onDone={() => { setOver(null); notify('Signed in', 'Your training is saved to your account.'); }} />;
+  if (over === 'signin') return <SignInScreen start="new" email={store.account.email} onBack={() => setOver(null)} onDone={() => { setOver(null); notify('Signed in', 'Your training is saved to your account.'); }} />;
   if (store.account.on && !store.account.email && !store.seen.guest && !store.onboarded) return <SignInScreen onGuest={() => store.setSeen({ guest: true })} />;
   if (!store.onboarded) {
     return (
@@ -128,13 +128,17 @@ function Main() {
           : tab === 'progress' ? <ProgressScreen openExercise={open} />
           : <ProfileScreen openIntro={() => setOver('intro')} signIn={() => setOver('signin')} />}</Enter>}
       </View>
+      {store.session && (exercise || tab !== 'today') ? (
+        <Tap to={0.99} accessibilityLabel="Continue workout" onPress={() => { setExercise(null); setToday(store.session!.day); setWorking(true); }} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 16, backgroundColor: C.fill }}>
+          <Text style={{ color: C.onFill, fontSize: 16, fontWeight: '800', flex: 1 }}>Workout in progress</Text><Text style={{ color: C.onFill, fontSize: 16, fontWeight: '800' }}>Continue ›</Text>
+        </Tap>) : null}
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.nav, paddingTop: 6, paddingBottom: 4 }}>
         {TABS.map(t => {
           const on = tab === t.key && !exercise;
           return (
             <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setExercise(null); setWorking(false); setTab(t.key); }} style={{ flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={t.key} color={on ? C.navOn : C.faint} />
-              <Text style={{ color: on ? C.navOn : C.faint, fontSize: 11.5, fontWeight: '700', marginTop: 2 }}>{t.label}</Text>
+              <Text style={{ color: on ? C.navOn : C.faint, fontSize: 12.5, fontWeight: '700', marginTop: 2 }}>{t.label}</Text>
             </Pressable>
           );
         })}

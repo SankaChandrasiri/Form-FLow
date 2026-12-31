@@ -18,7 +18,8 @@ LEARN EACH EXERCISE IN 3D
 GET A WEEK PLANNED FOR YOU
 • Say where you train, what equipment you have, your goal, days and time
 • The plan fits your level and leaves out exercises that load your sore areas hard
-• Swap, remove or shuffle exercises, or build your own week by hand
+• 24 ready-made programs: gym splits, 5×5, bodyweight and 7-minute circuits, each with an easier version
+• Swap an exercise for today only or for every week, or build your own week by hand
 
 WARM UP WITH A GUIDE
 • A short warm-up matched to the day's muscles, with a timer and 3D demo
@@ -27,12 +28,14 @@ WARM UP WITH A GUIDE
 LOG WITHOUT FUSS
 • One exercise at a time, with one button per set
 • Your numbers from last time beside every set
-• A rest timer that starts by itself
+• A rest timer that starts by itself, and a screen that stays on
+• Correct a set at any time, even days later
 
 SEE YOUR MUSCLE HEAT MAP
 • Which muscles you trained in the last 3, 7 or 30 days, from the front and the back
 • Tap a muscle to see what trained it, or what to try next
-• Estimated one-rep max for your lifts, and a note when you reach a new best
+• A calendar of your training days
+• Your best result for every exercise, and a note when you beat it
 
 SENSIBLE SUGGESTIONS
 • Weight and intensity suggestions based on what you log, each with a short reason
@@ -42,8 +45,7 @@ PRIVATE
 • No ads and no tracking
 • Make a free account to keep your training safe and get it back on a new phone, or use the app without one
 • Works offline and saves to your account when the internet is back
-• 24 ready-made programs: gym splits, 5×5, bodyweight, 7-minute and film-style circuits, each with an easier version
-• Export or erase everything, or delete your account, at any time
+• Save a copy or erase everything, or delete your account, at any time
 
 Six colour themes, light and dark.
 
@@ -64,8 +66,8 @@ Feature graphic: FormFlow logo beside a muscle body from the front and back with
 4-muscles: Front and back body with the squat's main and helping muscles coloured and listed
 5-set: Workout screen with set 1 ticked, set 2 open and the rest timer running
 6-warm: Guided warm-up with a 3D figure and a countdown
-7-library: Exercise list with search and filters for muscles and equipment
+7-library: Exercise list with search, kinds of training and a Filters button
 8-today: Today screen with four exercises, their muscles on a body, and a Start workout button
 
 RELEASE NOTES (first version, up to 500 characters)
-First version: 241 exercises in 3D, a plan maker for gym or home, guided warm-ups, set logging with a rest timer, a muscle heat map, optional accounts and six colour themes.
+First version: 241 exercises in 3D, a plan maker for gym or home, guided warm-ups, 24 ready-made programs, set logging with a rest timer, a muscle heat map, a training calendar, optional accounts and six colour themes.
