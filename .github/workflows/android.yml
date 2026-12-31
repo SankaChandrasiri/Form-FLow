@@ -107,6 +107,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check that Google login is inside the app
+        run: |
+          unzip -p android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -aq "lk/formflow/googlelogin/GoogleLoginModule" || { echo "Google login is missing from the build." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+
       - name: Name the files with the build number
         run: |
           N=${{ github.run_number }}

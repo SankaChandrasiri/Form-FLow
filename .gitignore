@@ -2,8 +2,8 @@ node_modules/
 .expo/
 .tmp/
 dist/
-android/
-ios/
+/android
+/ios
 *.keystore
 *.jks
 *.p8
